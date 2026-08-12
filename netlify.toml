@@ -1,5 +1,5 @@
 [build]
-  # Wraps docs/design-language.html into a complete document in site/.
+  # build-data compiles data/*.csv into a JS module; build-site assembles site/.
   # No dependencies, no framework — plain Node, runs in about a second.
   command  = "node scripts/build-data.mjs && node scripts/build-site.mjs"
   publish  = "site"
@@ -7,12 +7,21 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# The page is entirely self-contained: no CDN scripts, no webfonts, no remote
-# images. Everything below just says so, so the browser enforces it.
+# Nothing is loaded from another origin — no CDN, no webfonts, no remote images.
+# The policy says so and the browser enforces it.
+#
+# 'self' is required on script-src and style-src: the app loads main.js as an ES
+# module and app.css as a stylesheet, both same-origin. 'unsafe-inline' covers
+# the design language page, which carries its <style> and theme-toggle <script>
+# inline. connect-src 'self' allows the one fetch the app makes —
+# data/sample_parsed_po.json during ingestion.
+#
+# Verify after changing this: a CSP that blocks main.js renders a blank page,
+# and a local dev server sends no CSP at all, so it will not show up there.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     X-Content-Type-Options  = "nosniff"
     Referrer-Policy         = "strict-origin-when-cross-origin"
 
