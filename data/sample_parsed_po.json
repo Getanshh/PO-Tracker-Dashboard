@@ -1,0 +1,37 @@
+{
+  "po_number": "IRA42137152",
+  "format": "BigBasket",
+  "channel": "Quick Commerce",
+  "distributor": "Logus Sales Corporation",
+  "vendor_code": "731629",
+  "dc_location": "Ahmedabad DC - Moraiya",
+  "region": "Gujarat",
+  "po_date": "2026-08-05",
+  "po_expiry": "2026-08-20",
+  "line_items": [
+    {
+      "ean": "8906005670069",
+      "internal_code": "101558",
+      "po_qty": 40,
+      "rate": 29.25
+    },
+    {
+      "ean": "8906005670274",
+      "internal_code": "101561",
+      "po_qty": 40,
+      "rate": 29.25
+    },
+    {
+      "ean": "8906005671363",
+      "internal_code": "101113",
+      "po_qty": 100,
+      "rate": 42.25
+    },
+    {
+      "ean": "8906005672759",
+      "internal_code": "101496",
+      "po_qty": 40,
+      "rate": 39.0
+    }
+  ]
+}

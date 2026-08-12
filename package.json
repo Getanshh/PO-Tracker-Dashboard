@@ -8,8 +8,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "node scripts/build-site.mjs",
-    "serve": "node scripts/build-site.mjs && node scripts/serve.mjs",
+    "build": "node scripts/build-data.mjs && node scripts/build-site.mjs",
+    "serve": "npm run build && node scripts/serve.mjs",
     "typecheck": "tsc --noEmit --strict --target ES2022 --lib ES2022,DOM design/priority.ts"
   },
   "devDependencies": {

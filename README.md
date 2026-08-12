@@ -7,21 +7,34 @@ POs arrive as PDFs and Excel files in eight different layouts. They are read by
 an AI extraction step, mapped to internal SKUs by EAN, reviewed by a human, and
 then tracked through appointment, invoicing, dispatch, GRN and payment.
 
-This repository currently holds the **design language**. Application code is not
-built yet.
-
 ---
 
 ## What's here
 
+**The app** — a working console, seeded with 18 POs across all eight formats.
+
+| Screen | What it does |
+|---|---|
+| **Dashboard** | KPI tiles with a Quick Commerce / Modern Trade split, the four business alerts, and a triage matrix (urgency × importance, area ∝ value) |
+| **Purchase orders** | Priority-sorted list with band/channel filters and search; open any PO for its lifecycle, line items and fill rate |
+| **Upload PO** | Drop a file → map lines by EAN → review sheet with provisional marking → commit |
+| **Data health** | Duplicate barcodes, unresolved lines, mappings flagged for review |
+
+The team records progress by clicking a lifecycle stage — appointment, invoice,
+dispatch, GRN, payment. Recording a GRN captures accepted quantities per line,
+which is what produces the fill rate. State persists in `localStorage`.
+
 | Path | What it is |
 |---|---|
-| [`docs/design-language.md`](docs/design-language.md) | The written specification — the source of truth |
-| [`docs/design-language.html`](docs/design-language.html) | The same system rendered live, with every component at production size |
-| [`design/tokens.css`](design/tokens.css) | CSS custom properties, both themes, plus the Life Rail and severity glyphs |
-| [`design/tokens.json`](design/tokens.json) | The same tokens for tooling, with measured contrast values and validation results |
-| [`design/priority.ts`](design/priority.ts) | The priority model — urgency, importance, overrides, sorting, and money formatting |
-| [`scripts/build-site.mjs`](scripts/build-site.mjs) | Wraps the reference page into a deployable document |
+| [`app/`](app) | The application — `main.js`, `lib/model.js`, `lib/store.js`, `lib/views.js` |
+| [`data/`](data) | Seed CSVs — 233 SKUs, 57 rates, 40 mappings. The source of truth |
+| [`docs/design-language.md`](docs/design-language.md) | The written design specification |
+| [`docs/design-language.html`](docs/design-language.html) | The same system rendered live, every component at production size |
+| [`design/tokens.css`](design/tokens.css) | CSS custom properties, both themes, the Life Rail and severity glyphs |
+| [`design/tokens.json`](design/tokens.json) | The same tokens for tooling, with measured contrast values |
+| [`design/priority.ts`](design/priority.ts) | The priority model, typed and documented (`app/lib/model.js` is its runtime twin) |
+| [`scripts/build-data.mjs`](scripts/build-data.mjs) | Compiles the seed CSVs into a JS module |
+| [`scripts/build-site.mjs`](scripts/build-site.mjs) | Assembles `site/` |
 | [`netlify.toml`](netlify.toml) | Netlify build config |
 
 ---
@@ -35,17 +48,30 @@ npm run build      # just build → site/index.html
 
 No dependencies are needed for either — both are plain Node.
 
-### Why there is a build step
+The build does two things worth knowing about:
 
-`docs/design-language.html` is authored as a **fragment**: it opens with
-`<title>` and `<style>` and has no `<!doctype>`, `<html>`, `<head>` or `<body>`,
-because the Artifact host injects those at publish time. A static host does not
-— served raw it would have no charset (the `₹` and `—` glyphs mangle) and no
-viewport meta (it would not be responsive on a phone).
+1. **Compiles the seed CSVs** into `app/generated/seed.js`. Editing 233 SKUs by
+   hand in JS invites transcription errors — edit `data/*.csv` instead. Duplicate
+   barcodes are *detected* at build time, not hardcoded.
+2. **Wraps the design language fragment.** `docs/design-language.html` opens with
+   `<title>` and `<style>` and has no `<!doctype>`, `<html>`, `<head>` or `<body>`,
+   because the Artifact host injects those at publish time. A static host does not —
+   served raw it would have no charset (the `₹` and `—` glyphs mangle) and no
+   viewport meta.
 
-`scripts/build-site.mjs` wraps the fragment into a complete document and adds a
-theme control, so light and dark can both be checked from the page itself. One
-source of truth: edit the fragment, re-run the build.
+## Connecting a model
+
+Extraction is **not wired up yet**. Everything downstream of it is real — mapping
+by EAN, the duplicate-barcode refusal, validation, the review sheet, the commit.
+
+One function stands in for the AI read: `extract()` in
+[`app/main.js`](app/main.js). Replace it with a call that returns the same shape
+(see [`data/sample_parsed_po.json`](data/sample_parsed_po.json)) and nothing else
+on that screen changes.
+
+That call **must not run in the browser** — a static page cannot hold an API key
+without publishing it to anyone who opens devtools. It belongs in a
+`netlify/functions/` handler, which `netlify.toml` is already set up for.
 
 ## Deploy to Netlify
 

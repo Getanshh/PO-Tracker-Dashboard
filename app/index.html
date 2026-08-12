@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Purchase order operations console for Charliee — Logus Sales Corporation.">
+<meta name="color-scheme" content="light dark">
+<title>Charliee PO Console</title>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>
+        <span class="brand-name">Charliee</span>
+        <span class="brand-sub">PO Console</span>
+      </span>
+    </div>
+
+    <nav class="nav" aria-label="Sections">
+      <span class="nav-label">Operations</span>
+      <a href="#/dashboard">Dashboard</a>
+      <a href="#/pos">Purchase orders <span class="nav-count" id="nav-pos-count">0</span></a>
+      <a href="#/upload">Upload PO</a>
+      <span class="nav-label">Governance</span>
+      <a href="#/health">Data health <span class="nav-count" id="nav-health-count">0</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="theme-switch" role="group" aria-label="Colour theme">
+        <button type="button" data-theme-set="system" aria-pressed="true">Sys</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+      <a class="btn btn-sm" href="./design-language.html" style="justify-content:center">Design language</a>
+      <button class="btn btn-sm" data-v="quiet" id="reset-data">Reset demo data</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <div class="topbar-sub" id="page-sub"></div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn" data-v="primary" href="#/upload">Upload PO</a>
+      </div>
+    </header>
+
+    <div class="view" id="view"><!-- rendered --></div>
+  </main>
+
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Details">
+  <div id="drawer-content"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
