@@ -1,57 +1,67 @@
 # PO Tracker Dashboard
 
-Purchase-order operations console for **Charliee** / Logus Sales Corporation — an
-Indian FMCG snacks brand supplying 8 marketplaces across 2 channels with ~233 SKUs.
+Purchase-order tracking and management for **Charliee** / Logus Sales Corporation
+— an Indian FMCG snacks brand supplying Quick Commerce, Modern Trade, Government
+Supply, General Trade and HoReCa across ~233 SKUs.
 
-POs arrive as PDFs and Excel files in eight different layouts. They are read by
-an AI extraction step, mapped to internal SKUs by EAN, reviewed by a human, and
-then tracked through appointment, invoicing, dispatch, GRN and payment.
+A PO is uploaded, read, verified, appointed, invoiced, dispatched, delivered,
+receipted and paid — and the board follows it the whole way.
 
 ---
 
 ## What's here
 
-**The app** — a working console, seeded with 18 POs across all eight formats.
+A working PO tracking and management platform, seeded with 30 POs across five
+business formats.
 
-| Screen | What it does |
+| Section | What it does |
 |---|---|
-| **Dashboard** | KPI tiles with a Quick Commerce / Modern Trade split, flow metrics (avg PO→invoice, invoice→GRN, payment ageing), the four business alerts, and a triage matrix (urgency × importance, area ∝ value) |
-| **Purchase orders** | Priority-sorted list; filter by band, channel, format, stage and expiry range; sort; search; export CSV. Open any PO for its lifecycle, line items, fill rate, remarks and activity |
-| **Upload PO** | Drop a file → map lines by EAN → review sheet with provisional marking → commit |
-| **Data health** | Resolve duplicate barcodes, chase unresolved lines, review flagged mappings |
-| **Masters** | Browse and search the SKU master, rate card and format code map |
+| **Dashboard** | 18 clickable KPIs, POs by format/platform/status, PO value by month, payment and GRN breakdowns, fill-rate and on-time dials, and the alert queue. Every tile opens the matching filtered list |
+| **Purchase orders** | Search, filter drawer, sort, export. Table on desktop, cards on mobile |
+| **PO detail** | PO / execution / GRN / payment panels, line items, activity timeline, remarks |
+| **Appointments** | Today, upcoming, missed, and POs expiring without a dock slot |
+| **Deliveries** | In transit, delivered, on-time performance |
+| **GRN** | Awaiting receipt, and quantity reconciliation with acceptance % |
+| **Reports** | 14 reports, all sharing one filter engine, all exportable |
+| **Brands & platforms** | Add, edit, archive formats, platforms, brands, distributors, locations, warehouses, transporters, logistics partners, people and payment terms |
+| **Catalogue / Data health** | SKU master, rate card, code map; duplicate-barcode resolution |
 
-The team records progress by clicking a lifecycle stage — appointment, invoice,
-dispatch, GRN, payment. Recording a GRN captures accepted quantities per line,
-which is what produces the fill rate; drop below 90% and the PO flips to
-**Act now** on its own. A stage the PO moved past without a recorded date shows
-as *Not recorded* rather than claiming to be done.
+### Formats and platforms are data, not code
 
-State persists in `localStorage`. **Reset demo data** restores the seeded board;
-**Clear board & go live** empties it but keeps masters and barcode decisions.
+Quick Commerce, Modern Trade, Government Supply, General Trade and HoReCa ship
+as seed rows. A new platform next month is a row someone adds in **Brands &
+platforms** — no deploy. Records are **archived, never deleted** once a PO
+references them, so a PO raised last year still resolves the platform it came
+from.
 
-### Resolving a shared barcode once, not every time
+### Status is derived, never typed
 
-11 EANs in the master are claimed by two SKUs each, so `EAN → SKU` is ambiguous
-and the extractor refuses to guess. Picking the right SKU in **Data health**
-records a standing decision, and that barcode stops blocking every future PO.
-Nine are a ₹10 pack sharing a barcode with its 140/150 g sibling (a real
-packaging fact); two are legacy `***` records (a data error).
+A PO's status follows the evidence: record a dispatch and it becomes
+*Dispatched*; record a GRN and it becomes *Delivered*; pay it in full and it
+*Closes*. Past expiry without a GRN it becomes *Delayed*. Only **Cancelled**
+and **On Hold** are set by hand, because nothing else can infer them. The board
+can never disagree with the paperwork.
+
+### One filter engine
+
+The same filters, date presets and drawer serve the PO list and every report —
+nine quick date ranges (today, yesterday, tomorrow, this/last week, this/last
+month, next 7 days, overdue) applied to any of eight date fields, combined with
+format, platform, brand, distributor, location, warehouse, status, payment
+status, GRN status, delivery status, transporter, logistics partner, assigned
+person, salesperson, value range, quantity and SKU. Export always mirrors what
+is on screen.
 
 | Path | What it is |
 |---|---|
-| [`app/`](app) | The application — `main.js`, `lib/model.js`, `lib/store.js`, `lib/views.js` |
-| [`data/`](data) | Seed CSVs — 233 SKUs, 57 rates, 40 mappings. The source of truth |
-| [`docs/design-language.md`](docs/design-language.md) | The written design specification |
-| [`docs/design-language.html`](docs/design-language.html) | The same system rendered live, every component at production size |
-| [`design/tokens.css`](design/tokens.css) | CSS custom properties, both themes, the Life Rail and severity glyphs |
-| [`design/tokens.json`](design/tokens.json) | The same tokens for tooling, with measured contrast values |
-| [`design/priority.ts`](design/priority.ts) | The priority model, typed and documented (`app/lib/model.js` is its runtime twin) |
-| [`scripts/build-data.mjs`](scripts/build-data.mjs) | Compiles the seed CSVs into a JS module |
-| [`scripts/build-site.mjs`](scripts/build-site.mjs) | Assembles `site/` |
-| [`netlify.toml`](netlify.toml) | Netlify build config |
-
----
+| [`app/lib/org.js`](app/lib/org.js) | Organisation masters and their shapes |
+| [`app/lib/model.js`](app/lib/model.js) | Lifecycle, statuses, reconciliation, payments, priority |
+| [`app/lib/filters.js`](app/lib/filters.js) | The filter engine and drawer |
+| [`app/lib/charts.js`](app/lib/charts.js) | Chart primitives |
+| [`app/views/`](app/views) | One module per section |
+| [`data/`](data) | Seed CSVs — 233 SKUs, 57 rates, 40 mappings |
+| [`docs/design-language.md`](docs/design-language.md) | The design specification |
+| [`design/tokens.css`](design/tokens.css) | Design tokens, both themes |
 
 ## Preview it
 
@@ -89,8 +99,8 @@ without publishing it to anyone who opens devtools. It belongs in a
 
 ## Deploy to Netlify
 
-The output is a **single self-contained HTML file** — no CDN scripts, no
-webfonts, no remote images, no API calls. It works on any static host.
+The output is a plain static bundle — no CDN scripts, no webfonts, no remote
+images, no backend. It works on any static host.
 
 **Drag and drop** — fastest, no account setup:
 run `npm run build`, then drag the `site/` folder onto
@@ -125,17 +135,6 @@ Three rules carry the rest:
 3. **Colour never carries meaning alone.** Every severity mark ships with a
    glyph and a word — red and green measure a deuteranopic separation of ΔE 5.0,
    so hue alone is not a channel.
-
-## Start here
-
-Build [`design/priority.ts`](design/priority.ts) first. Every other decision in
-the design language exists to render its output — the three hues, the type
-weights, the sort order, the shape of a row. It typechecks under `--strict` and
-is verified against the seed POs.
-
-```bash
-npx tsc --noEmit --strict --target ES2022 --lib ES2022,DOM design/priority.ts
-```
 
 ## Seed data
 

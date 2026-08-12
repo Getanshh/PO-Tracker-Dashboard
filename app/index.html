@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Purchase order operations console for Charliee — Logus Sales Corporation.">
+<meta name="description" content="Purchase order tracking and management — Charliee.">
 <meta name="color-scheme" content="light dark">
 <title>Charliee PO Console</title>
 <link rel="stylesheet" href="./app.css">
@@ -12,23 +12,26 @@
 
 <div class="app">
 
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
-      <span>
-        <span class="brand-name">Charliee</span>
-        <span class="brand-sub">PO Console</span>
-      </span>
+      <span><span class="brand-name">Charliee</span><span class="brand-sub">PO Console</span></span>
     </div>
 
-    <nav class="nav" aria-label="Sections">
-      <span class="nav-label">Operations</span>
+    <nav class="nav" aria-label="Main">
+      <span class="nav-label">Overview</span>
       <a href="#/dashboard">Dashboard</a>
-      <a href="#/pos">Purchase orders <span class="nav-count" id="nav-pos-count">0</span></a>
-      <a href="#/upload">Upload PO</a>
-      <span class="nav-label">Governance</span>
-      <a href="#/health">Data health <span class="nav-count" id="nav-health-count">0</span></a>
-      <a href="#/masters">Masters</a>
+      <a href="#/pos">Purchase orders <span class="nav-count" id="n-pos" hidden></span></a>
+      <span class="nav-label">Execution</span>
+      <a href="#/appointments">Appointments <span class="nav-count" id="n-appt" hidden></span></a>
+      <a href="#/deliveries">Deliveries <span class="nav-count" id="n-del" hidden></span></a>
+      <a href="#/grn">GRN <span class="nav-count" id="n-grn" hidden></span></a>
+      <span class="nav-label">Insight</span>
+      <a href="#/reports">Reports &amp; analytics</a>
+      <span class="nav-label">Setup</span>
+      <a href="#/masters">Brands &amp; platforms</a>
+      <a href="#/catalogue">Catalogue</a>
+      <a href="#/health">Data health <span class="nav-count" id="n-health" hidden></span></a>
     </nav>
 
     <div class="sidebar-foot">
@@ -37,7 +40,7 @@
         <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
         <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
       </div>
-      <a class="btn btn-sm" href="./design-language.html" style="justify-content:center">Design language</a>
+      <a class="btn btn-sm" href="./design-language.html">Design language</a>
       <button class="btn btn-sm" data-v="quiet" id="reset-data">Reset demo data</button>
       <button class="btn btn-sm" data-v="quiet" id="clear-data">Clear board &amp; go live</button>
     </div>
@@ -45,25 +48,21 @@
 
   <main class="main">
     <header class="topbar">
-      <div>
+      <button class="btn btn-sm icon-btn" id="nav-toggle" aria-label="Menu">☰</button>
+      <div class="topbar-title">
         <h1 id="page-title">Dashboard</h1>
         <div class="topbar-sub" id="page-sub"></div>
       </div>
       <div class="topbar-actions">
-        <a class="btn" data-v="primary" href="#/upload">Upload PO</a>
+        <a class="btn" data-v="primary" href="#/upload">Add PO</a>
       </div>
     </header>
-
-    <div class="view" id="view"><!-- rendered --></div>
+    <div class="view" id="view"></div>
   </main>
-
 </div>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Details">
-  <div id="drawer-content"></div>
-</aside>
-
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Panel"><div id="drawer-content"></div></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="./main.js"></script>

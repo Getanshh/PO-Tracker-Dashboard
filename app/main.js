@@ -1,500 +1,481 @@
-/** Charliee PO Console — routing, interaction, stage recording, ingestion. */
+/** Charliee PO Console — routing, filters, step forms, ingestion, export. */
 
 import { SKU_BY_CODE, SKUS } from './generated/seed.js';
 import * as M from './lib/model.js';
-import * as V from './lib/views.js';
 import * as S from './lib/store.js';
+import * as F from './lib/filters.js';
+import { ENTITIES, byId, nameOf, activeOf } from './lib/org.js';
 import { $, $$, esc, glyph, toast, openDrawer, closeDrawer, drawerOpen } from './lib/ui.js';
 
-const ROUTES = {
-  '/dashboard': { title: 'Dashboard', sub: 'Money, exceptions, and what to chase', render: V.dashboardView },
-  '/pos': { title: 'Purchase orders', sub: 'Sorted by priority — the first row is the next thing to do', render: () => V.poListView(filter) },
-  '/upload': { title: 'Upload PO', sub: 'Read, map, review, commit', render: V.uploadView },
-  '/health': { title: 'Data health', sub: 'Every issue is a record with a fix, not a score', render: V.healthView },
-  '/masters': { title: 'Masters', sub: 'SKU master, rate card, format code map', render: () => V.mastersView(masterTab, masterQ) },
-};
+import { dashboardView } from './views/dashboard.js';
+import { poListView, poDetailView } from './views/pos.js';
+import { grnView, appointmentsView, deliveriesView } from './views/modules.js';
+import { mastersView, entityForm, healthView, catalogueView } from './views/admin.js';
+import { reportsView, REPORTS } from './views/reports.js';
+import { uploadView, reviewSheet } from './views/upload.js';
 
-let filter = {};
-let masterTab = 'sku';
+/* ----------------------------------------------------------------- state -- */
+
+let filter = { ...F.EMPTY, sort: 'priority' };
+let masterTab = 'formats';
 let masterQ = '';
+let catTab = 'sku';
+let catQ = '';
+let reportKey = 'po';
+let pendingPo = null;
 
-/* ---------------------------------------------------------------- route -- */
+const today = () => new Date();
 
-const route = () => {
-  const h = location.hash.replace(/^#/, '') || '/dashboard';
-  return ROUTES[h] ? h : '/dashboard';
+/** Rows decorated with org names, used by every view. */
+function rows() {
+  const org = S.getOrg();
+  return S.decorated().map((r) => ({
+    ...r,
+    transporterName: nameOf(org, 'transporters', r.po.transporterId),
+    logisticsName: nameOf(org, 'logistics', r.po.logisticsId),
+  }));
+}
+
+const filtered = () => F.applyFilters(rows(), filter, today());
+
+/* ---------------------------------------------------------------- routes -- */
+
+const ROUTES = {
+  '/dashboard':   { title: 'Dashboard', sub: 'Live overview — every tile opens its list' },
+  '/pos':         { title: 'Purchase orders', sub: 'Search, filter, sort, export' },
+  '/grn':         { title: 'GRN', sub: 'Receipts and quantity reconciliation' },
+  '/appointments':{ title: 'Appointments', sub: 'Dock slots — today, upcoming, missed' },
+  '/deliveries':  { title: 'Deliveries', sub: 'Dispatch → delivery → GRN' },
+  '/masters':     { title: 'Brands & platforms', sub: 'Add or archive without a deploy' },
+  '/catalogue':   { title: 'Catalogue', sub: 'SKU master, rate card, code map' },
+  '/health':      { title: 'Data health', sub: 'Every issue is a record with a fix' },
+  '/reports':     { title: 'Reports & analytics', sub: 'Filter, view, export' },
+  '/upload':      { title: 'Add PO', sub: 'Upload a document or enter one manually' },
 };
+
+function currentRoute() {
+  const h = location.hash.replace(/^#/, '') || '/dashboard';
+  if (h.startsWith('/po/')) return { key: '/po/', id: h.slice(4) };
+  return { key: ROUTES[h] ? h : '/dashboard' };
+}
 
 function render() {
-  const r = route();
-  const def = ROUTES[r];
-  $('#view').innerHTML = def.render();
-  $('#page-title').textContent = def.title;
-  $('#page-sub').textContent = def.sub;
-  $$('.nav a').forEach((a) => {
-    if (a.getAttribute('href') === '#' + r) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  });
-  renderNavCounts();
-  if (r === '/dashboard') wireMatrix();
-  if (r === '/upload') wireUpload();
-}
+  const r = currentRoute();
+  const org = S.getOrg();
+  const view = $('#view');
 
-function renderNavCounts() {
-  const rows = V.decorated();
-  const breach = rows.filter((r) => r.p.band === 'breach').length;
-  const act = rows.filter((r) => r.p.band === 'act').length;
-  const el = $('#nav-pos-count');
-  if (el) {
-    el.textContent = String(breach + act);
-    el.setAttribute('data-band', breach > 0 ? 'breach' : 'act');
+  if (r.key === '/po/') {
+    const row = rows().find((x) => x.po.id === r.id || x.po.poNumber === r.id);
+    if (!row) { location.hash = '#/pos'; return; }
+    $('#page-title').textContent = row.po.poNumber;
+    $('#page-sub').textContent = `${row.formatName} · ${row.platformName}`;
+    view.innerHTML = poDetailView(row, org, S.getActivity(row.po.id));
+  } else {
+    const def = ROUTES[r.key];
+    $('#page-title').textContent = def.title;
+    $('#page-sub').textContent = def.sub;
+    const all = rows();
+
+    switch (r.key) {
+      case '/dashboard':    view.innerHTML = dashboardView(all, org, today()); break;
+      case '/pos':          view.innerHTML = poListView(filtered(), filter, org, all.length); break;
+      case '/grn':          view.innerHTML = grnView(all, today()); break;
+      case '/appointments': view.innerHTML = appointmentsView(all, today()); break;
+      case '/deliveries':   view.innerHTML = deliveriesView(all, today()); break;
+      case '/masters':      view.innerHTML = mastersView(org, S.getPos(), masterTab, masterQ); break;
+      case '/catalogue':    view.innerHTML = catalogueView(catTab, catQ); break;
+      case '/health':       view.innerHTML = healthView(all, S.getResolutions()); break;
+      case '/reports':      view.innerHTML = reportsView(filtered(), filter, org, reportKey); break;
+      case '/upload':       view.innerHTML = uploadView(org); break;
+    }
   }
-  const h = $('#nav-health-count');
-  if (h) h.textContent = String(rows.filter((r) => r.po.lines.some((l) => l.unresolved)).length);
+
+  $$('.nav a').forEach((a) => {
+    const href = a.getAttribute('href');
+    const active = href === '#' + r.key || (r.key === '/po/' && href === '#/pos');
+    active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  });
+  navCounts();
+  if (r.key === '/upload') wireUpload();
+  window.scrollTo({ top: 0 });
 }
 
-/* ------------------------------------------------------- stage recording -- */
+function navCounts() {
+  const all = rows();
+  const set = (id, n, tone) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = String(n);
+    el.hidden = n === 0;
+    if (tone) el.setAttribute('data-band', tone);
+  };
+  set('#n-pos', all.filter((r) => r.p.band === 'breach' || r.p.band === 'act').length,
+    all.some((r) => r.p.band === 'breach') ? 'breach' : 'act');
+  set('#n-grn', all.filter((r) => r.po.dispatchDate && !r.po.grnDate).length);
+  set('#n-appt', all.filter((r) => r.po.appointmentDate === M.toISO(today()) && !r.po.grnDate).length);
+  set('#n-del', all.filter((r) => r.po.dispatchDate && !r.po.deliveryDate).length);
+  set('#n-health', all.filter((r) => r.po.lines.some((l) => l.unresolved)).length);
+}
 
-const STAGE_FIELDS = {
-  'Appointment booked': [{ k: 'appointmentDate', label: 'Appointment date', type: 'date', required: true }],
-  Invoiced: [
-    { k: 'invoiceNo', label: 'Tax invoice no.', type: 'text', required: true, mono: true },
-    { k: 'invoiceDate', label: 'Invoice date', type: 'date', required: true },
+/* ----------------------------------------------------------- step forms -- */
+
+const STEP_FIELDS = {
+  verify: [],
+  appointment: [
+    { k: 'appointmentDate', label: 'Appointment date', type: 'date', required: true },
+    { k: 'appointmentTime', label: 'Time slot', type: 'time' },
   ],
-  Dispatched: [
-    { k: 'ewayBillNo', label: 'E-way bill no.', type: 'text', mono: true },
-    { k: 'transporter', label: 'Transporter', type: 'text' },
-    { k: 'lrDocketNo', label: 'LR / docket no.', type: 'text', mono: true },
-    { k: 'vehicleNo', label: 'Vehicle no.', type: 'text', mono: true },
+  invoice: [
+    { k: 'invoiceNo', label: 'Tax invoice number', required: true, mono: true },
+    { k: 'invoiceDate', label: 'Tax invoice date', type: 'date', required: true },
+    { k: 'invoiceAmount', label: 'Tax invoice amount (₹)', type: 'number' },
+    { k: 'paymentTermDays', label: 'Payment terms (days)', type: 'number' },
   ],
-  'Delivered / GRN': [
-    { k: 'grnNo', label: 'GRN no.', type: 'text', required: true, mono: true },
+  dispatch: [
+    { k: 'transporterId', label: 'Transporter', ref: 'transporters' },
+    { k: 'logisticsId', label: 'Logistics partner', ref: 'logistics' },
+    { k: 'vehicleNo', label: 'Vehicle number', mono: true },
+    { k: 'driverMobile', label: 'Driver mobile', mono: true },
+    { k: 'dispatchDate', label: 'Material dispatch date', type: 'date', required: true },
+    { k: 'ewayBillNo', label: 'E-way bill number', mono: true },
+    { k: 'lrDocketNo', label: 'LR / docket number', mono: true },
+  ],
+  delivery: [{ k: 'deliveryDate', label: 'Customer delivery date', type: 'date', required: true }],
+  grn: [
+    { k: 'grnNo', label: 'GRN number', required: true, mono: true },
     { k: 'grnDate', label: 'GRN date', type: 'date', required: true },
   ],
-  Paid: [
-    { k: 'paymentReceivedDate', label: 'Payment received', type: 'date', required: true },
-    { k: 'utrRef', label: 'UTR reference', type: 'text', mono: true },
-    { k: 'debitNoteNo', label: 'Debit note no.', type: 'text', mono: true },
+  payment: [
+    { k: 'paymentAdviceDate', label: 'Payment advice date', type: 'date' },
+    { k: 'paymentAdviceAmount', label: 'Advice amount (₹)', type: 'number' },
+    { k: 'amountReceived', label: 'Amount received (₹)', type: 'number', required: true },
+    { k: 'paymentReceivedDate', label: 'Payment received on', type: 'date', required: true },
+    { k: 'utrRef', label: 'UTR reference', mono: true },
+    { k: 'debitNoteNo', label: 'Debit note number', mono: true },
     { k: 'deductionAmount', label: 'Deduction (₹)', type: 'number' },
-    { k: 'deductionReason', label: 'Deduction reason', type: 'text' },
+    { k: 'deductionReason', label: 'Deduction reason' },
+  ],
+  edit: [
+    { k: 'poExpiry', label: 'PO expiry', type: 'date' },
+    { k: 'dcLocation', label: 'DC / location' },
+    { k: 'dcCode', label: 'DC code', mono: true },
+    { k: 'distributorId', label: 'Distributor', ref: 'distributors' },
+    { k: 'locationId', label: 'Location', ref: 'locations' },
+    { k: 'warehouseId', label: 'Dispatch warehouse', ref: 'warehouses' },
+    { k: 'assignedTo', label: 'Assigned to', ref: 'people' },
+    { k: 'salesperson', label: 'Salesperson', ref: 'people' },
+    { k: 'paymentTermDays', label: 'Payment terms (days)', type: 'number' },
   ],
 };
 
-function stageForm(poNumber, stageIdx) {
-  const po = S.getPo(poNumber);
-  const stage = M.STAGES[stageIdx];
-  const fields = STAGE_FIELDS[stage] ?? [];
-  const today = M.toISO(new Date());
+const STEP_TITLE = { ...M.STEP_LABEL, edit: 'Edit PO details' };
 
-  // Recording a GRN means capturing what was actually accepted, line by line —
-  // that is what produces the fill rate.
-  const grnLines =
-    stage === 'Delivered / GRN'
-      ? `<div>
-          <div class="sec-row"><h2 class="sec">Received &amp; accepted</h2>
-            <span class="sec-note">Accepted drives the fill rate</span></div>
-          <div class="tbl-wrap"><table>
-            <thead><tr><th>SKU</th><th class="num">PO qty</th><th class="num" style="width:110px">Received</th><th class="num" style="width:110px">Accepted</th></tr></thead>
-            <tbody>${po.lines
-              .filter((l) => !l.unresolved)
-              .map(
-                (l) => `<tr>
-                  <td><b>${esc(l.code)}</b> ${esc(SKU_BY_CODE.get(l.code)?.desc ?? '')}</td>
-                  <td class="num">${M.qtyFmt(l.poQty)}</td>
-                  <td><input class="inp num-inp" type="number" min="0" data-grn-recv="${esc(l.id)}" value="${l.receivedQty ?? l.poQty}"></td>
-                  <td><input class="inp num-inp" type="number" min="0" data-grn-acc="${esc(l.id)}" value="${l.acceptedQty ?? l.poQty}"></td>
-                </tr>`
-              )
-              .join('')}</tbody>
-          </table></div>
-        </div>`
-      : '';
+function stepForm(poId, step) {
+  const po = S.getPo(poId);
+  const org = S.getOrg();
+  const fields = STEP_FIELDS[step] ?? [];
+  const t = M.toISO(today());
+
+  const input = (f) => {
+    if (f.ref) {
+      return `<select class="inp" id="sf-${f.k}" data-field="${f.k}">
+        <option value="">— none —</option>
+        ${activeOf(org, f.ref).map((o) => `<option value="${esc(o.id)}" ${po[f.k] === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
+      </select>`;
+    }
+    const val = f.type === 'date' ? (po[f.k] ?? t) : (po[f.k] ?? '');
+    return `<input class="inp ${f.mono ? 'mono' : ''}" id="sf-${f.k}" data-field="${f.k}"
+      type="${f.type ?? 'text'}" value="${esc(val)}">`;
+  };
+
+  // GRN captures accepted quantities per line — that is what makes the fill rate.
+  const grnLines = step === 'grn' ? `
+    <div>
+      <div class="sec-row"><h2 class="sec">Received &amp; accepted</h2>
+        <span class="sec-note">Accepted drives the fill rate</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>SKU</th><th class="num">PO</th><th class="num">Dispatched</th>
+          <th class="num" style="width:104px">Received</th><th class="num" style="width:104px">Accepted</th></tr></thead>
+        <tbody>${po.lines.filter((l) => !l.unresolved).map((l) => `<tr>
+          <td><b>${esc(l.code)}</b> ${esc(SKU_BY_CODE.get(l.code)?.desc ?? '')}</td>
+          <td class="num">${M.qtyFmt(l.poQty)}</td>
+          <td class="num">${M.qtyFmt(l.dispatchedQty ?? l.poQty)}</td>
+          <td><input class="inp num-inp" type="number" min="0" data-grn-recv="${esc(l.id)}" value="${l.receivedQty ?? l.dispatchedQty ?? l.poQty}"></td>
+          <td><input class="inp num-inp" type="number" min="0" data-grn-acc="${esc(l.id)}" value="${l.acceptedQty ?? l.dispatchedQty ?? l.poQty}"></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
+
+  const dispatchLines = step === 'dispatch' ? `
+    <div>
+      <div class="sec-row"><h2 class="sec">Dispatched quantity</h2>
+        <span class="sec-note">Defaults to the full PO quantity</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>SKU</th><th class="num">PO qty</th><th class="num" style="width:120px">Dispatched</th></tr></thead>
+        <tbody>${po.lines.filter((l) => !l.unresolved).map((l) => `<tr>
+          <td><b>${esc(l.code)}</b> ${esc(SKU_BY_CODE.get(l.code)?.desc ?? '')}</td>
+          <td class="num">${M.qtyFmt(l.poQty)}</td>
+          <td><input class="inp num-inp" type="number" min="0" data-disp="${esc(l.id)}" value="${l.dispatchedQty ?? l.poQty}"></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : '';
 
   return `
   <div class="drawer-head">
-    <div>
-      <div class="drawer-title">${esc(stage)}</div>
-      <div class="drawer-sub">${esc(po.poNumber)} · ${esc(po.format)} · ${esc(po.dcLocation)}</div>
-    </div>
-    <button class="btn" data-close-drawer aria-label="Close">Cancel</button>
+    <div><div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">${esc(STEP_TITLE[step] ?? step)}</div>
+      <div class="drawer-sub">${esc(po.poNumber)} · ${esc(nameOf(org, 'platforms', po.platformId))}</div></div>
+    <button class="btn" data-close-drawer>Cancel</button>
   </div>
   <div class="drawer-body">
-    ${
-      fields.length
-        ? `<div class="card"><div class="form-grid">
-            ${fields
-              .map(
-                (f) => `<div class="form-row">
-                  <label for="f-${f.k}">${esc(f.label)}${f.required ? ' *' : ''}</label>
-                  <input class="inp ${f.mono ? 'mono' : ''}" id="f-${f.k}" data-field="${f.k}"
-                    type="${f.type}" ${f.type === 'date' ? `value="${po[f.k] ?? today}"` : `value="${esc(po[f.k] ?? '')}"`}>
-                </div>`
-              )
-              .join('')}
-          </div></div>`
-        : `<div class="card" style="font-size:13.5px;color:var(--ink-2)">
-             Mark this PO as <b>${esc(stage)}</b>. No extra details are needed at this stage.
-           </div>`
-    }
-    ${grnLines}
+    ${fields.length
+      ? `<div class="card"><div class="form-grid">
+          ${fields.map((f) => `<div class="form-row">
+            <label for="sf-${f.k}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input(f)}
+          </div>`).join('')}
+        </div></div>`
+      : `<div class="card" style="font-size:13.5px;color:var(--ink-2)">
+           Confirm the extracted details are correct. This marks the PO <b>Confirmed</b> and lets it progress.
+         </div>`}
+    ${dispatchLines}${grnLines}
     <div class="form-actions">
       <button class="btn" data-close-drawer>Cancel</button>
-      <button class="btn" data-v="primary" data-save-stage="${stageIdx}" data-po="${esc(poNumber)}" data-autofocus>Save</button>
+      <button class="btn" data-v="primary" data-save-step="${esc(step)}" data-po="${esc(poId)}" data-autofocus>Save</button>
     </div>
   </div>`;
 }
 
-function saveStage(poNumber, stageIdx) {
-  const po = S.getPo(poNumber);
-  const stage = M.STAGES[stageIdx];
-  const fields = STAGE_FIELDS[stage] ?? [];
-  const patch = { status: stage };
+function saveStep(poId, step) {
+  const po = S.getPo(poId);
+  const fields = STEP_FIELDS[step] ?? [];
+  const patch = {};
 
   for (const f of fields) {
     const el = $(`[data-field="${f.k}"]`);
     if (!el) continue;
-    const v = el.value.trim();
-    if (f.required && !v) {
-      toast(`${f.label} is required`);
-      el.focus();
-      return;
-    }
+    const v = String(el.value ?? '').trim();
+    if (f.required && !v) { toast(`${f.label} is required`); el.focus(); return; }
     patch[f.k] = v === '' ? null : f.type === 'number' ? Number(v) : v;
   }
 
-  if (stage === 'Delivered / GRN') {
-    for (const l of po.lines) {
-      const recv = $(`[data-grn-recv="${l.id}"]`);
-      const acc = $(`[data-grn-acc="${l.id}"]`);
-      if (recv) l.receivedQty = Number(recv.value || 0);
-      if (acc) l.acceptedQty = Number(acc.value || 0);
-      if (l.acceptedQty < l.poQty && !l.rejectionReason) l.rejectionReason = 'Short supply';
-    }
-  }
+  if (step === 'verify') patch.verifiedDate = M.toISO(today());
+  if (step === 'invoice' && patch.invoiceAmount == null) patch.invoiceAmount = M.poValue(po);
 
-  S.updatePo(poNumber, patch, `Stage → ${stage}`);
-  const p = M.computePriority(S.getPo(poNumber));
+  if (step === 'dispatch')
+    for (const l of po.lines) {
+      const el = $(`[data-disp="${l.id}"]`);
+      if (el) l.dispatchedQty = Number(el.value || 0);
+    }
+
+  if (step === 'grn')
+    for (const l of po.lines) {
+      const rec = $(`[data-grn-recv="${l.id}"]`);
+      const acc = $(`[data-grn-acc="${l.id}"]`);
+      if (rec) l.receivedQty = Number(rec.value || 0);
+      if (acc) l.acceptedQty = Number(acc.value || 0);
+      if (l.acceptedQty < l.receivedQty && !l.rejectionReason) l.rejectionReason = 'Rejected at DC';
+    }
+
+  S.updatePo(poId, patch, `${STEP_TITLE[step] ?? step} recorded`);
+  const after = S.getPo(poId);
   closeDrawer();
   render();
-  toast(
-    stage === 'Delivered / GRN' && p.fillRate != null
-      ? `GRN recorded · fill rate ${(p.fillRate * 100).toFixed(1)}%`
-      : `${poNumber} → ${stage}`
-  );
+
+  if (step === 'grn') {
+    const rc = M.reconcile(after);
+    toast(`GRN saved · acceptance ${rc.acceptancePct?.toFixed(1) ?? '—'}%`);
+  } else {
+    toast(`${after.poNumber} → ${M.deriveStatus(after)}`);
+  }
 }
 
-/* ------------------------------------------------------------ resolve --- */
+/* ----------------------------------------------------------------- export -- */
 
-function resolveForm(poNumber, lineId) {
-  const po = S.getPo(poNumber);
-  const line = po.lines.find((l) => l.id === lineId);
-  const suggested = line.candidates?.[0];
-  const options = SKUS.filter((s) => s.status === 'Active')
-    .map(
-      (s) =>
-        `<option value="${esc(s.code)}" ${s.code === suggested ? 'selected' : ''}>${esc(s.code)} — ${esc(s.desc)}</option>`
-    )
-    .join('');
-
-  return `
-  <div class="drawer-head">
-    <div><div class="drawer-title">Resolve line</div>
-      <div class="drawer-sub">${esc(po.poNumber)} · ${esc(po.format)}</div></div>
-    <button class="btn" data-close-drawer>Cancel</button>
-  </div>
-  <div class="drawer-body">
-    <div class="banner" data-band="act"><span>${glyph('act', 'c-act')}</span>
-      <span><b>${esc(line.why ?? 'Unresolved')}.</b> The extractor stopped rather than guess — a wrong
-      mapping here silently corrupts the fill rate, the rate card and the invoice.</span></div>
-
-    <div class="card"><div class="field-grid">
-      <div><div class="field-k">On the PO</div><div class="field-v">${esc(line.rawDesc ?? '—')}</div></div>
-      <div><div class="field-k">Article code</div><div class="field-v mono">${esc(line.articleCode ?? '—')}</div></div>
-      <div><div class="field-k">EAN</div><div class="field-v mono">${esc(line.ean ?? 'none printed')}</div></div>
-      <div><div class="field-k">PO qty</div><div class="field-v">${M.qtyFmt(line.poQty)}</div></div>
-    </div></div>
-
-    <div class="form-row">
-      <label for="resolve-pick">Map to internal SKU</label>
-      <select class="inp" id="resolve-pick" data-autofocus>${options}</select>
-    </div>
-
-    <div class="form-actions">
-      <button class="btn" data-close-drawer>Cancel</button>
-      <button class="btn" data-v="primary" data-save-resolve="${esc(lineId)}" data-po="${esc(poNumber)}">Map line</button>
-    </div>
-  </div>`;
-}
-
-/* ---------------------------------------------------------------- export -- */
-
-/** Export exactly what is on screen — same filter, same order. */
-function exportCsv() {
-  const rows = V.applyFilter(V.decorated(), filter);
-  if (!rows.length) return toast('Nothing to export');
-
-  const cols = [
-    ['PO number', (r) => r.po.poNumber],
-    ['Format', (r) => r.po.format],
-    ['Channel', (r) => r.po.channel],
-    ['DC location', (r) => r.po.dcLocation],
-    ['Region', (r) => r.po.region],
-    ['PO date', (r) => r.po.poDate],
-    ['Expiry', (r) => r.po.poExpiry],
-    ['Days left', (r) => r.p.daysLeft],
-    ['Stage', (r) => r.po.status],
-    ['Band', (r) => M.BAND_WORD[r.p.band]],
-    ['Reason', (r) => r.p.reason ?? ''],
-    ['Priority', (r) => r.p.score.toFixed(1)],
-    ['Lines', (r) => r.po.lines.length],
-    ['PO qty', (r) => r.po.lines.reduce((s, l) => s + l.poQty, 0)],
-    ['Accepted qty', (r) => r.po.lines.reduce((s, l) => s + (l.acceptedQty ?? 0), 0)],
-    ['Fill rate %', (r) => (r.p.fillRate == null ? '' : (r.p.fillRate * 100).toFixed(1))],
-    ['PO value', (r) => r.p.value.toFixed(2)],
-    ['Appointment', (r) => r.po.appointmentDate ?? ''],
-    ['Invoice no', (r) => r.po.invoiceNo ?? ''],
-    ['Invoice date', (r) => r.po.invoiceDate ?? ''],
-    ['E-way bill', (r) => r.po.ewayBillNo ?? ''],
-    ['LR docket', (r) => r.po.lrDocketNo ?? ''],
-    ['Vehicle', (r) => r.po.vehicleNo ?? ''],
-    ['GRN no', (r) => r.po.grnNo ?? ''],
-    ['GRN date', (r) => r.po.grnDate ?? ''],
-    ['PO→Invoice days', (r) => M.turnaround(r.po).poToInvoice ?? ''],
-    ['Invoice→GRN days', (r) => M.turnaround(r.po).invoiceToGrn ?? ''],
-    ['Payment ageing', (r) => r.p.ageing ?? ''],
-    ['Payment received', (r) => r.po.paymentReceivedDate ?? ''],
-    ['UTR', (r) => r.po.utrRef ?? ''],
-    ['Debit note', (r) => r.po.debitNoteNo ?? ''],
-    ['Deduction', (r) => r.po.deductionAmount ?? ''],
-    ['Deduction reason', (r) => r.po.deductionReason ?? ''],
-    ['Remarks', (r) => r.po.remarks ?? ''],
-  ];
-
-  // Quote every field: descriptions carry commas, and a leading =/+/-/@ is a
-  // spreadsheet formula-injection risk when the file is opened in Excel.
+function download(name, rowsOut) {
   const cell = (v) => {
     let s = String(v ?? '');
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    if (/^[=+\-@]/.test(s)) s = "'" + s;   // spreadsheet formula injection
     return '"' + s.replace(/"/g, '""') + '"';
   };
-
-  const csv = [
-    cols.map((c) => cell(c[0])).join(','),
-    ...rows.map((r) => cols.map((c) => cell(c[1](r))).join(',')),
-  ].join('\r\n');
-
-  // BOM so Excel reads the ₹ sign and UTF-8 descriptions correctly.
+  const csv = rowsOut.map((r) => r.map(cell).join(',')).join('\r\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `charliee-po-${M.toISO(new Date())}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast(`Exported ${rows.length} PO${rows.length === 1 ? '' : 's'}`);
 }
 
-/* ------------------------------------------------------------- ingestion -- */
+/** Export exactly what is on screen — same filters, same order. */
+function exportPos() {
+  const data = filtered();
+  if (!data.length) return toast('Nothing to export');
+  const cols = [
+    ['PO number', (r) => r.po.poNumber], ['Format', (r) => r.formatName],
+    ['Platform', (r) => r.platformName], ['Brand', (r) => r.brandName],
+    ['Distributor', (r) => r.distributorName], ['Vendor code', (r) => r.po.vendorCode],
+    ['DC', (r) => r.po.dcLocation], ['DC code', (r) => r.po.dcCode],
+    ['Location', (r) => r.locationName],
+    ['PO date', (r) => r.po.poDate], ['Expiry', (r) => r.po.poExpiry],
+    ['Days left', (r) => r.p.daysLeft], ['Status', (r) => r.p.status],
+    ['Priority band', (r) => M.BAND_WORD[r.p.band]],
+    ['Lines', (r) => r.po.lines.length], ['PO qty', (r) => M.poQty(r.po)],
+    ['Dispatched', (r) => r.p.recon.dispatched], ['Received', (r) => r.p.recon.received],
+    ['Accepted', (r) => r.p.recon.accepted], ['Rejected', (r) => r.p.recon.rejected],
+    ['Short', (r) => r.p.recon.short],
+    ['Acceptance %', (r) => r.p.recon.acceptancePct?.toFixed(1) ?? ''],
+    ['PO value', (r) => r.p.value.toFixed(2)],
+    ['Appointment', (r) => r.po.appointmentDate ?? ''],
+    ['Invoice no', (r) => r.po.invoiceNo ?? ''], ['Invoice date', (r) => r.po.invoiceDate ?? ''],
+    ['Invoice amount', (r) => (r.po.invoiceAmount ?? '') && r.po.invoiceAmount.toFixed(2)],
+    ['Transporter', (r) => r.transporterName], ['Logistics', (r) => r.logisticsName],
+    ['Vehicle', (r) => r.po.vehicleNo ?? ''], ['Driver', (r) => r.po.driverMobile ?? ''],
+    ['Dispatch date', (r) => r.po.dispatchDate ?? ''], ['Delivery date', (r) => r.po.deliveryDate ?? ''],
+    ['GRN no', (r) => r.po.grnNo ?? ''], ['GRN date', (r) => r.po.grnDate ?? ''],
+    ['Payment terms', (r) => r.po.paymentTermDays ?? ''],
+    ['Payment due', (r) => M.expectedPaymentDate(r.po) ?? ''],
+    ['Amount received', (r) => (r.po.amountReceived ?? 0).toFixed(2)],
+    ['Outstanding', (r) => M.outstandingAmount(r.po).toFixed(2)],
+    ['Payment status', (r) => r.p.paymentStatus], ['UTR', (r) => r.po.utrRef ?? ''],
+    ['Remarks', (r) => r.po.remarks ?? ''],
+  ];
+  download(`po-export-${M.toISO(today())}.csv`,
+    [cols.map((c) => c[0]), ...data.map((r) => cols.map((c) => c[1](r)))]);
+  toast(`Exported ${data.length} POs`);
+}
+
+function exportReport(key) {
+  const def = REPORTS[key] ?? REPORTS.po;
+  let data = filtered();
+  if (def.filter) data = data.filter(def.filter);
+  if (!data.length) return toast('Nothing to export');
+
+  if (def.group) {
+    const m = new Map();
+    for (const r of data) {
+      const g = def.group.by(r) ?? '—';
+      if (!m.has(g)) m.set(g, []);
+      m.get(g).push(r);
+    }
+    const out = [['Group', 'POs', 'Quantity', 'Value']];
+    for (const [g, rs] of m)
+      out.push([g, rs.length, rs.reduce((s, r) => s + M.poQty(r.po), 0), def.group.metric(rs).toFixed(2)]);
+    download(`${key}-report-${M.toISO(today())}.csv`, out);
+  } else {
+    download(`${key}-report-${M.toISO(today())}.csv`,
+      [def.cols.map((c) => c[0]), ...data.map((r) => def.cols.map((c) => c[1](r)))]);
+  }
+  toast(`Exported ${data.length} records`);
+}
+
+/* -------------------------------------------------------------- ingestion -- */
 
 /**
- * Stand-in for the AI read of the document.
- *
- * Everything downstream of this — mapping, validation, the review sheet, the
- * commit — is real. Connecting a model means replacing this one function with
- * a call that returns the same shape; nothing else changes.
+ * Stand-in for the document read. Everything downstream — mapping, validation,
+ * the verification sheet, the save — is real. Connecting a model replaces this
+ * one function with a call returning the same shape.
  */
 async function extract(file) {
   if (file && /\.json$/i.test(file.name)) {
-    const parsed = JSON.parse(await file.text());
-    return { ...parsed, sourceName: file.name };
+    return { ...JSON.parse(await file.text()), sourceName: file.name };
   }
   const res = await fetch('./data/sample_parsed_po.json');
   const parsed = await res.json();
-  const guessed = M.FORMATS.find((f) =>
-    (file?.name ?? '').toLowerCase().includes(f.toLowerCase().split(' ')[0])
+  const org = S.getOrg();
+  const guessed = activeOf(org, 'platforms').find((p) =>
+    (file?.name ?? '').toLowerCase().includes(p.name.toLowerCase().split(' ')[0])
   );
-  return { ...parsed, format: guessed ?? parsed.format, sourceName: file?.name ?? 'sample_parsed_po.json' };
+  return { ...parsed, format: guessed?.name ?? parsed.format, sourceName: file?.name ?? 'sample_parsed_po.json' };
 }
 
-function reviewSheet(parsed) {
-  const format = parsed.format;
+function openReview(parsed) {
+  const org = S.getOrg();
+  const platform = activeOf(org, 'platforms').find((p) => p.name === parsed.format) ?? null;
   const mapped = (parsed.line_items ?? []).map((li, i) => {
     const r = M.mapLine(
-      { ean: li.ean, articleCode: li.format_article_code, format },
+      { ean: li.ean, articleCode: li.format_article_code, platformName: platform?.name ?? parsed.format },
       S.getResolutions()
     );
     return {
-      id: `new-${i}`,
-      code: r.code,
+      id: `new-${i}`, code: r.code,
       ean: li.ean ? String(li.ean) : null,
       articleCode: li.format_article_code ?? null,
       rawDesc: li.description ?? null,
       poQty: Number(li.po_qty ?? li.quantity ?? 0),
       rateOverride: li.rate != null ? Number(li.rate) : null,
-      receivedQty: null,
-      acceptedQty: null,
-      unresolved: Boolean(r.unresolved),
-      why: r.why,
-      candidates: r.candidates ?? [],
+      dispatchedQty: null, receivedQty: null, acceptedQty: null,
+      unresolved: Boolean(r.unresolved), why: r.why, candidates: r.candidates ?? [],
     };
   });
-
-  const blocked = mapped.filter((l) => l.unresolved).length;
-  const total = mapped.reduce(
-    (s, l) => s + (l.unresolved ? 0 : M.lineValue(l, format)),
-    0
-  );
-
-  const rows = mapped
-    .map((l) => {
-      const sku = l.code ? SKU_BY_CODE.get(l.code) : null;
-      return `<tr>
-      <td class="mono" style="font-size:11.5px">${esc(l.ean ?? l.articleCode ?? '—')}</td>
-      <td>${
-        l.unresolved
-          ? `<span class="unresolved-tag">${esc(l.why ?? 'Unresolved')}</span>
-             ${l.candidates?.length
-               ? `<div style="font-size:11.5px;color:var(--ink-2);margin-top:4px">Candidates: ${l.candidates
-                   .map((c) => `<b>${esc(c)}</b> ${esc(SKU_BY_CODE.get(c)?.desc ?? '')}`)
-                   .join(' · ')}</div>`
-               : ''}
-             <select class="inp" style="margin-top:6px;max-width:320px" data-fix="${esc(l.id)}">
-               <option value="">— leave unresolved —</option>
-               ${(l.candidates?.length ? l.candidates.map((c) => SKU_BY_CODE.get(c)).filter(Boolean) : SKUS.filter((s) => s.status === 'Active'))
-                 .map((s) => `<option value="${esc(s.code)}">${esc(s.code)} — ${esc(s.desc)}</option>`)
-                 .join('')}
-             </select>`
-          : `<span class="prov"><b>${esc(l.code)}</b> ${esc(sku?.desc ?? '')}</span>`
-      }</td>
-      <td class="num">${M.qtyFmt(l.poQty)}</td>
-      <td class="num">${l.unresolved ? '—' : M.rateApplied(l, format).toFixed(2)}</td>
-      <td class="num">${l.unresolved ? '—' : M.inrFull(M.lineValue(l, format))}</td>
-    </tr>`;
-    })
-    .join('');
-
-  window.__pendingPo = { parsed, mapped };
-
-  return `
-  <div class="drawer-head">
-    <div><div class="drawer-title">Review &amp; commit</div>
-      <div class="drawer-sub">${esc(parsed.sourceName)} · detected <b>${esc(format)}</b></div></div>
-    <button class="btn" data-close-drawer>Discard</button>
-  </div>
-  <div class="drawer-body">
-    ${blocked
-      ? `<div class="banner"><span>${glyph('breach', 'c-breach')}</span>
-         <span><b>${blocked} line${blocked > 1 ? 's' : ''} unresolved.</b> Pick a SKU below, or commit
-         without them — they will keep the PO flagged and block invoicing until mapped.</span></div>`
-      : ''}
-
-    <div class="card"><div class="field-grid">
-      <div><div class="field-k">PO number</div><div class="field-v mono"><span class="prov">${esc(parsed.po_number)}</span></div></div>
-      <div><div class="field-k">Format</div><div class="field-v"><span class="prov">${esc(format)}</span></div></div>
-      <div><div class="field-k">DC location</div><div class="field-v"><span class="prov">${esc(parsed.dc_location ?? '—')}</span></div></div>
-      <div><div class="field-k">Region</div><div class="field-v"><span class="prov">${esc(parsed.region ?? '—')}</span></div></div>
-      <div><div class="field-k">PO date</div><div class="field-v mono"><span class="prov">${esc(parsed.po_date)}</span></div></div>
-      <div><div class="field-k">Expiry</div><div class="field-v mono"><span class="prov">${esc(parsed.po_expiry)}</span></div></div>
-    </div>
-    <p style="font-size:12px;color:var(--ink-3);margin-top:var(--s4)">
-      Dashed indigo marks values the extractor supplied. The marking clears permanently on commit.
-    </p></div>
-
-    <div>
-      <div class="sec-row"><h2 class="sec">Mapped lines</h2>
-        <span class="sec-note">${mapped.length} lines · <b>${M.inrFull(total)}</b></span></div>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>EAN / code</th><th>Mapped SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Value</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table></div>
-    </div>
-
-    <div class="form-actions">
-      <button class="btn" data-close-drawer>Discard</button>
-      <button class="btn" data-v="primary" id="commit-po" data-autofocus>Commit ${mapped.length} lines</button>
-    </div>
-  </div>`;
+  pendingPo = { parsed, mapped, platform };
+  openDrawer(reviewSheet(parsed, mapped, org, platform));
 }
 
 function commitPo() {
-  const pending = window.__pendingPo;
-  if (!pending) return;
-  const { parsed, mapped } = pending;
-
-  // Apply any resolutions picked in the sheet.
+  if (!pendingPo) return;
+  const { parsed, mapped, platform } = pendingPo;
   for (const l of mapped) {
     const sel = $(`[data-fix="${l.id}"]`);
-    if (sel && sel.value) {
+    if (sel?.value) {
       l.code = sel.value;
-      l.ean = l.ean ?? SKU_BY_CODE.get(sel.value)?.ean ?? null;
-      l.unresolved = false;
-      l.why = null;
+      l.ean ??= SKU_BY_CODE.get(sel.value)?.ean ?? null;
+      l.unresolved = false; l.why = null;
     }
   }
+  if (S.getPos().some((p) => p.poNumber === parsed.po_number)) return toast(`${parsed.po_number} already exists`);
 
-  if (S.getPo(parsed.po_number)) {
-    toast(`${parsed.po_number} already exists`);
-    return;
-  }
+  const org = S.getOrg();
+  const dist = org.distributors.find((d) => d.name === parsed.distributor) ?? org.distributors[0];
+  const loc = org.locations.find((l) => l.name === parsed.region) ?? null;
 
-  const format = parsed.format;
-  S.addPo({
+  const po = S.addPo({
     poNumber: parsed.po_number,
-    format,
-    channel: M.CHANNEL_BY_FORMAT[format] ?? 'Quick Commerce',
-    distributor: parsed.distributor ?? 'Logus Sales Corporation',
-    vendorCode: parsed.vendor_code ?? null,
-    dcLocation: parsed.dc_location ?? '—',
-    region: parsed.region ?? '—',
-    poDate: parsed.po_date,
-    poExpiry: parsed.po_expiry,
-    appointmentDate: null,
-    invoiceNo: null, invoiceDate: null, ewayBillNo: null, transporter: null,
-    lrDocketNo: null, vehicleNo: null, grnNo: null, grnDate: null,
-    paymentReceivedDate: null, utrRef: null, deductionAmount: null, deductionReason: null,
-    status: 'Received',
-    remarks: null,
-    lines: mapped,
-    createdAt: M.toISO(new Date()),
+    formatId: platform?.formatId ?? org.formats[0].id,
+    platformId: platform?.id ?? org.platforms[0].id,
+    platformName: platform?.name ?? parsed.format,
+    brandId: org.brands[0].id,
+    distributorId: dist?.id ?? null,
+    vendorCode: parsed.vendor_code ?? dist?.vendorCode ?? null,
+    dcCode: null, dcLocation: parsed.dc_location ?? '—',
+    locationId: loc?.id ?? null, warehouseId: org.warehouses[0]?.id ?? null,
+    assignedTo: null, salesperson: null,
+    poDate: parsed.po_date, poExpiry: parsed.po_expiry,
+    verifiedDate: null, appointmentDate: null, appointmentTime: null,
+    invoiceNo: null, invoiceDate: null, invoiceAmount: null,
+    transporterId: null, logisticsId: null, vehicleNo: null, driverMobile: null,
+    dispatchDate: null, ewayBillNo: null, lrDocketNo: null, deliveryDate: null,
+    grnNo: null, grnDate: null,
+    paymentTermDays: platform?.paymentTermDays ?? 30,
+    paymentAdviceDate: null, paymentAdviceAmount: null,
+    amountReceived: 0, paymentReceivedDate: null, utrRef: null,
+    debitNoteNo: null, deductionAmount: null, deductionReason: null,
+    manualStatus: null, remarks: null, lines: mapped, createdAt: M.toISO(today()),
   });
 
-  window.__pendingPo = null;
+  pendingPo = null;
   closeDrawer();
-  location.hash = '#/pos';
-  render();
-  toast(`${parsed.po_number} committed · ${mapped.length} lines`);
+  location.hash = '#/po/' + po.id;
+  toast(`${po.poNumber} saved · ${mapped.length} lines`);
 }
 
 function wireUpload() {
   const drop = $('#drop');
-  const input = $('#file');
   if (!drop) return;
+  const input = $('#file');
 
   const run = async (file) => {
     const box = $('#drop-progress');
-    box.style.display = 'block';
+    box.hidden = false;
     $('#prog-t').textContent = `Reading ${file?.name ?? 'sample_parsed_po.json'}`;
-    $('#prog-s').textContent = 'Detecting format · matching lines by EAN';
+    $('#prog-s').textContent = 'Detecting platform · matching lines by EAN';
     let w = 8;
-    const tick = setInterval(() => {
-      w = Math.min(92, w + 11);
-      $('#prog-bar').style.width = w + '%';
-    }, 90);
-
+    const tick = setInterval(() => { w = Math.min(92, w + 12); $('#prog-bar').style.width = w + '%'; }, 90);
     try {
       const parsed = await extract(file);
       clearInterval(tick);
       $('#prog-bar').style.width = '100%';
-      setTimeout(() => {
-        box.style.display = 'none';
-        $('#prog-bar').style.width = '8%';
-        openDrawer(reviewSheet(parsed));
-      }, 260);
-    } catch (err) {
-      clearInterval(tick);
-      box.style.display = 'none';
+      setTimeout(() => { box.hidden = true; $('#prog-bar').style.width = '8%'; openReview(parsed); }, 240);
+    } catch {
+      clearInterval(tick); box.hidden = true;
       toast("Couldn't read that file — try the sample PO");
     }
   };
@@ -502,235 +483,260 @@ function wireUpload() {
   $('#pick')?.addEventListener('click', () => input.click());
   $('#demo')?.addEventListener('click', () => run(null));
   input?.addEventListener('change', () => input.files[0] && run(input.files[0]));
-
   ['dragenter', 'dragover'].forEach((e) =>
-    drop.addEventListener(e, (ev) => {
-      ev.preventDefault();
-      drop.setAttribute('data-over', 'true');
-    })
-  );
+    drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.setAttribute('data-over', 'true'); }));
   ['dragleave', 'drop'].forEach((e) =>
-    drop.addEventListener(e, (ev) => {
-      ev.preventDefault();
-      drop.removeAttribute('data-over');
-    })
-  );
-  drop.addEventListener('drop', (ev) => {
-    const f = ev.dataTransfer?.files?.[0];
-    if (f) run(f);
-  });
-}
+    drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.removeAttribute('data-over'); }));
+  drop.addEventListener('drop', (ev) => { const f = ev.dataTransfer?.files?.[0]; if (f) run(f); });
 
-/* --------------------------------------------------------------- matrix -- */
-
-function wireMatrix() {
-  const wrap = $('#matrix');
-  if (!wrap) return;
-  const tip = $('#mx-tip');
-  const open = V.decorated().filter((r) => r.p.band !== 'settled');
-
-  $$('#mx-marks .mk', wrap).forEach((mk) => {
-    const r = open[Number(mk.dataset.idx)];
-    if (!r) return;
-    mk.addEventListener('mousemove', (e) => {
-      tip.innerHTML = `
-        <div class="tip-t">${esc(r.po.poNumber)}</div>
-        <div class="tip-s">${esc(r.po.format)} · ${esc(r.po.dcLocation)}</div>
-        <div class="tip-r"><span>Value</span><b>${M.inrFull(r.p.value)}</b></div>
-        <div class="tip-r"><span>Expires</span><b>${r.p.daysLeft < 0 ? Math.abs(r.p.daysLeft) + 'd over' : r.p.daysLeft + 'd left'}</b></div>
-        <div class="tip-r"><span>Priority</span><b>${r.p.score.toFixed(0)}</b></div>`;
-      const box = wrap.getBoundingClientRect();
-      let x = e.clientX - box.left + 14;
-      const y = e.clientY - box.top + 14;
-      if (x + 196 > box.width) x = box.width - 196;
-      tip.style.left = Math.max(0, x) + 'px';
-      tip.style.top = y + 'px';
-      tip.setAttribute('data-on', 'true');
+  $('#manual-create')?.addEventListener('click', () => {
+    const get = (k) => $(`[data-manual="${k}"]`)?.value?.trim() ?? '';
+    const poNumber = get('poNumber'), platformId = get('platformId');
+    if (!poNumber) return toast('PO number is required');
+    if (!platformId) return toast('Pick a platform');
+    if (S.getPos().some((p) => p.poNumber === poNumber)) return toast('That PO number already exists');
+    const org = S.getOrg();
+    const platform = byId(org, 'platforms', platformId);
+    const po = S.addPo({
+      poNumber, formatId: platform.formatId, platformId, platformName: platform.name,
+      brandId: org.brands[0].id, distributorId: org.distributors[0].id,
+      vendorCode: org.distributors[0].vendorCode, dcCode: null,
+      dcLocation: get('dcLocation') || '—', locationId: null,
+      warehouseId: org.warehouses[0]?.id ?? null, assignedTo: null, salesperson: null,
+      poDate: get('poDate'), poExpiry: get('poExpiry'),
+      poValueOverride: get('poValueOverride') ? Number(get('poValueOverride')) : null,
+      verifiedDate: null, appointmentDate: null, appointmentTime: null,
+      invoiceNo: null, invoiceDate: null, invoiceAmount: null,
+      transporterId: null, logisticsId: null, vehicleNo: null, driverMobile: null,
+      dispatchDate: null, ewayBillNo: null, lrDocketNo: null, deliveryDate: null,
+      grnNo: null, grnDate: null, paymentTermDays: platform.paymentTermDays ?? 30,
+      paymentAdviceDate: null, paymentAdviceAmount: null, amountReceived: 0,
+      paymentReceivedDate: null, utrRef: null, debitNoteNo: null,
+      deductionAmount: null, deductionReason: null, manualStatus: null,
+      remarks: null, lines: [], createdAt: M.toISO(today()),
     });
-    mk.addEventListener('mouseleave', () => tip.removeAttribute('data-on'));
-    mk.addEventListener('click', () => openDrawer(V.poDetail(r.po.poNumber)));
+    location.hash = '#/po/' + po.id;
+    toast(`${poNumber} created`);
   });
 }
 
-/* ---------------------------------------------------------------- theme -- */
+/* ----------------------------------------------------------------- events -- */
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const hit = (sel) => t.closest?.(sel);
+
+  const theme = hit('[data-theme-set]');
+  if (theme) return applyTheme(theme.dataset.themeSet);
+
+  if (hit('[data-close-drawer]') || t.id === 'scrim') return closeDrawer();
+  if (t.id === 'nav-toggle') return document.body.classList.toggle('nav-open');
+
+  // KPI / chart / alert → filtered list
+  const kpi = hit('[data-kpi]');
+  if (kpi) {
+    filter = { ...F.EMPTY, sort: 'priority', ...JSON.parse(kpi.dataset.kpi || '{}') };
+    location.hash = '#/pos';
+    return;
+  }
+  const cf = hit('[data-chart-filter]');
+  if (cf) {
+    filter = { ...F.EMPTY, sort: 'priority', ...JSON.parse(cf.dataset.chartFilter || '{}') };
+    location.hash = '#/pos';
+    return;
+  }
+
+  const openPo = hit('[data-open-po]') || hit('.po-tr') || hit('.po-card');
+  if (openPo) {
+    const id = openPo.dataset.openPo || openPo.dataset.po;
+    if (id) { location.hash = '#/po/' + id; return; }
+  }
+  if (t.id === 'back-to-pos') { location.hash = '#/pos'; return; }
+
+  // Filters
+  if (t.id === 'open-filters') return openDrawer(F.filterDrawer(filter, S.getOrg(), SKUS));
+  if (t.id === 'filters-clear') { filter = { ...F.EMPTY, sort: filter.sort }; closeDrawer(); return render(); }
+  if (t.id === 'filters-reset') { filter = { ...F.EMPTY, sort: filter.sort }; return refreshFilters(); }
+  const drop = hit('[data-drop-filter]');
+  if (drop) { filter = F.clearKey(filter, drop.dataset.dropFilter); return render(); }
+  const preset = hit('[data-preset]');
+  if (preset) {
+    filter = { ...filter, datePreset: filter.datePreset === preset.dataset.preset ? undefined : preset.dataset.preset, from: undefined, to: undefined };
+    return refreshFilters();
+  }
+
+  // Steps
+  const step = hit('[data-step]');
+  if (step && !step.disabled) return openDrawer(stepForm(step.dataset.po, step.dataset.step));
+  const save = hit('[data-save-step]');
+  if (save) return saveStep(save.dataset.po, save.dataset.saveStep);
+
+  // Resolve a blocked line
+  const res = hit('[data-resolve]');
+  if (res) {
+    const poId = currentRoute().id;
+    const po = S.getPo(poId);
+    const line = po.lines.find((l) => l.id === res.dataset.resolve);
+    const suggested = line.candidates?.[0];
+    return openDrawer(`
+      <div class="drawer-head"><div><div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">Map line</div>
+        <div class="drawer-sub">${esc(po.poNumber)} · ${esc(line.rawDesc ?? line.articleCode ?? '')}</div></div>
+        <button class="btn" data-close-drawer>Cancel</button></div>
+      <div class="drawer-body">
+        <div class="banner" data-band="act"><span>${glyph('act')}</span>
+          <span><b>${esc(line.why ?? 'Unresolved')}.</b> A wrong mapping silently corrupts the fill rate,
+          the rate card and the invoice, so the system stopped rather than guess.</span></div>
+        <div class="form-row"><label for="rp">Map to internal SKU</label>
+          <select class="inp" id="rp" data-autofocus>
+            ${SKUS.filter((s) => s.status === 'Active').map((s) =>
+              `<option value="${esc(s.code)}" ${s.code === suggested ? 'selected' : ''}>${esc(s.code)} — ${esc(s.desc)}</option>`).join('')}
+          </select></div>
+        <div class="form-actions"><button class="btn" data-close-drawer>Cancel</button>
+          <button class="btn" data-v="primary" data-save-map="${esc(line.id)}" data-po="${esc(po.id)}">Map line</button></div>
+      </div>`);
+  }
+  const saveMap = hit('[data-save-map]');
+  if (saveMap) {
+    const code = $('#rp').value;
+    S.updateLine(saveMap.dataset.po, saveMap.dataset.saveMap, {
+      code, ean: SKU_BY_CODE.get(code)?.ean ?? null, unresolved: false, why: null,
+    });
+    S.logActivity(saveMap.dataset.po, `Line mapped → ${code}`);
+    closeDrawer(); render();
+    return toast(`Mapped to ${code}`);
+  }
+
+  // Remarks
+  const rem = hit('[data-save-remarks]');
+  if (rem) {
+    S.updatePo(rem.dataset.saveRemarks, { remarks: $('#po-remarks').value.trim() || null }, 'Remarks updated');
+    return toast('Remarks saved');
+  }
+
+  // Barcode decisions
+  const pick = hit('[data-pick-ean]');
+  if (pick) { S.resolveBarcode(pick.dataset.pickEan, pick.dataset.pickCode); render(); return toast(`${pick.dataset.pickEan} → ${pick.dataset.pickCode}`); }
+  const unpick = hit('[data-unresolve-ean]');
+  if (unpick) { S.clearBarcodeResolution(unpick.dataset.unresolveEan); render(); return toast('Cleared'); }
+
+  // Masters CRUD
+  const mt = hit('[data-master-tab]');
+  if (mt) { masterTab = mt.dataset.masterTab; masterQ = ''; return render(); }
+  const ct = hit('[data-cat-tab]');
+  if (ct) { catTab = ct.dataset.catTab; catQ = ''; return render(); }
+  const ne = hit('[data-new-entity]');
+  if (ne) return openDrawer(entityForm(S.getOrg(), ne.dataset.newEntity));
+  const ee = hit('[data-edit-entity]');
+  if (ee) return openDrawer(entityForm(S.getOrg(), ee.dataset.editEntity, byId(S.getOrg(), ee.dataset.editEntity, ee.dataset.id)));
+  const se = hit('[data-save-entity]');
+  if (se) {
+    const type = se.dataset.saveEntity;
+    const rec = se.dataset.id ? { id: se.dataset.id } : {};
+    for (const f of ENTITIES[type].fields) {
+      const el = $(`[data-ef="${f.k}"]`);
+      const v = String(el?.value ?? '').trim();
+      if (f.required && !v) { toast(`${f.label} is required`); el?.focus(); return; }
+      rec[f.k] = f.type === 'number' ? (v ? Number(v) : null) : v || null;
+    }
+    S.upsertEntity(type, rec);
+    closeDrawer(); render();
+    return toast(`${ENTITIES[type].label} saved`);
+  }
+  const ar = hit('[data-archive-entity]');
+  if (ar) { S.setEntityActive(ar.dataset.archiveEntity, ar.dataset.id, false); render(); return toast('Archived'); }
+  const rs = hit('[data-restore-entity]');
+  if (rs) { S.setEntityActive(rs.dataset.restoreEntity, rs.dataset.id, true); render(); return toast('Restored'); }
+  const de = hit('[data-delete-entity]');
+  if (de) {
+    if (!confirm('Delete this record? It is not used by any PO.')) return;
+    S.deleteEntity(de.dataset.deleteEntity, de.dataset.id); render();
+    return toast('Deleted');
+  }
+
+  // Reports
+  const rep = hit('[data-report]');
+  if (rep) { reportKey = rep.dataset.report; return render(); }
+  if (t.id === 'export-report') return exportReport(t.dataset.reportKey ?? reportKey);
+  if (t.id === 'export-csv') return exportPos();
+  if (t.id === 'commit-po') return commitPo();
+
+  if (t.id === 'reset-data') { S.resetAll(); filter = { ...F.EMPTY, sort: 'priority' }; render(); return toast('Demo data reset'); }
+  if (t.id === 'clear-data') {
+    if (!confirm('Remove all demo POs and start with an empty board?\n\nMasters and barcode decisions are kept.')) return;
+    S.clearPos(); filter = { ...F.EMPTY, sort: 'priority' }; location.hash = '#/pos'; render();
+    return toast('Board cleared');
+  }
+});
+
+/**
+ * Re-render the list behind the drawer AND the drawer itself (its dropdowns
+ * depend on each other — picking a format narrows the platform list). Scroll
+ * position is preserved, or changing a filter near the bottom throws the panel
+ * back to the top.
+ */
+function refreshFilters() {
+  const body = $('#drawer .drawer-body');
+  const top = body?.scrollTop ?? 0;
+  render();
+  openDrawer(F.filterDrawer(filter, S.getOrg(), SKUS));
+  const next = $('#drawer .drawer-body');
+  if (next) next.scrollTop = top;
+}
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  const flt = el.closest?.('[data-flt]');
+  if (flt) {
+    const k = flt.dataset.flt;
+    filter = { ...filter, [k]: el.value || undefined };
+    if (k === 'from' || k === 'to') filter.datePreset = undefined;
+    if (k === 'formatId') filter.platformId = undefined;   // stale child selection
+    return refreshFilters();
+  }
+  const inline = el.closest?.('[data-flt-inline]');
+  if (inline) { filter = { ...filter, [inline.dataset.fltInline]: el.value || undefined }; return render(); }
+
+  const ms = el.closest?.('[data-manual-status]');
+  if (ms) {
+    S.updatePo(ms.dataset.manualStatus, { manualStatus: el.value || null },
+      el.value ? `Status set to ${el.value}` : 'Status returned to automatic');
+    render();
+    return toast(el.value ? `Marked ${el.value}` : 'Status is automatic again');
+  }
+});
+
+/* Re-render replaces the input, so the caret must be restored. */
+function liveSearch(el, apply) {
+  const pos = el.selectionStart, id = '#' + el.id;
+  apply(el.value); render();
+  const next = $(id); next?.focus(); next?.setSelectionRange(pos, pos);
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'po-search') return liveSearch(e.target, (v) => { filter = { ...filter, q: v || undefined }; });
+  if (e.target.id === 'master-search') return liveSearch(e.target, (v) => { masterQ = v; });
+  if (e.target.id === 'cat-search') return liveSearch(e.target, (v) => { catQ = v; });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drawerOpen()) closeDrawer();
+  if (e.key === 'Enter' && (e.target.classList?.contains('po-tr') || e.target.classList?.contains('hbar'))) e.target.click();
+});
+
+window.addEventListener('hashchange', () => { closeDrawer(); document.body.classList.remove('nav-open'); render(); });
+S.subscribe(navCounts);
+
+/* ------------------------------------------------------------------ theme -- */
 
 const THEME_KEY = 'dock-theme';
 function applyTheme(mode) {
   if (mode === 'system') document.documentElement.removeAttribute('data-theme');
   else document.documentElement.setAttribute('data-theme', mode);
-  $$('[data-theme-set]').forEach((b) =>
-    b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode))
-  );
+  $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
   try { localStorage.setItem(THEME_KEY, mode); } catch {}
 }
-
-/* --------------------------------------------------------------- events -- */
-
-document.addEventListener('click', (e) => {
-  const t = e.target;
-
-  const themeBtn = t.closest?.('[data-theme-set]');
-  if (themeBtn) return applyTheme(themeBtn.dataset.themeSet);
-
-  if (t.closest?.('[data-close-drawer]') || t.id === 'scrim') return closeDrawer();
-
-  const row = t.closest?.('.po-row');
-  if (row) return openDrawer(V.poDetail(row.dataset.po));
-
-  const openPo = t.closest?.('[data-open-po]');
-  if (openPo) return openDrawer(V.poDetail(openPo.dataset.openPo));
-
-  const alert = t.closest?.('[data-alert]');
-  if (alert) {
-    const map = { breach: { band: 'breach' }, fill: { band: 'act' }, ageing: { band: 'act' }, unresolved: { band: 'act' } };
-    filter = map[alert.dataset.alert] ?? {};
-    location.hash = '#/pos';
-    return;
-  }
-
-  const stage = t.closest?.('[data-stage]');
-  if (stage && !stage.disabled) {
-    const poNumber = stage.dataset.po ?? $('.drawer-title')?.textContent?.trim();
-    const idx = Number(stage.dataset.stage);
-    const po = S.getPo(poNumber);
-    if (!po) return;
-    if (idx >= 3 && po.lines.some((l) => l.unresolved)) return toast('Resolve the blocked line first');
-    return openDrawer(stageForm(poNumber, idx));
-  }
-
-  const save = t.closest?.('[data-save-stage]');
-  if (save) return saveStage(save.dataset.po, Number(save.dataset.saveStage));
-
-  const resolve = t.closest?.('[data-resolve]');
-  if (resolve) {
-    const poNumber = $('.drawer-title')?.textContent?.trim();
-    return openDrawer(resolveForm(poNumber, resolve.dataset.resolve));
-  }
-
-  const saveResolve = t.closest?.('[data-save-resolve]');
-  if (saveResolve) {
-    const code = $('#resolve-pick').value;
-    const poNumber = saveResolve.dataset.po;
-    S.updateLine(poNumber, saveResolve.dataset.saveResolve, {
-      code,
-      ean: SKU_BY_CODE.get(code)?.ean ?? null,
-      unresolved: false,
-      why: null,
-    });
-    S.logActivity(poNumber, `Line mapped → ${code}`);
-    closeDrawer();
-    render();
-    return toast(`Mapped to ${code} — ${SKU_BY_CODE.get(code)?.desc ?? ''}`);
-  }
-
-  if (t.id === 'commit-po') return commitPo();
-
-  const f = t.closest?.('[data-filter]');
-  if (f) {
-    const key = f.dataset.filter;
-    const val = f.dataset.value;
-    filter = val === '' ? { ...filter, [key]: undefined } : { ...filter, [key]: filter[key] === val ? undefined : val };
-    return render();
-  }
-
-  if (t.closest?.('[data-clear-filters]')) {
-    filter = {};
-    return render();
-  }
-
-  if (t.id === 'export-csv') return exportCsv();
-
-  const remarks = t.closest?.('[data-save-remarks]');
-  if (remarks) {
-    const val = $('#po-remarks').value.trim();
-    S.updatePo(remarks.dataset.saveRemarks, { remarks: val || null }, 'Remarks updated');
-    return toast('Remarks saved');
-  }
-
-  // --- Data health: shared-barcode decisions ---
-  const pick = t.closest?.('[data-pick-ean]');
-  if (pick) {
-    S.resolveBarcode(pick.dataset.pickEan, pick.dataset.pickCode);
-    render();
-    return toast(`${pick.dataset.pickEan} → ${pick.dataset.pickCode}`);
-  }
-  const unpick = t.closest?.('[data-unresolve-ean]');
-  if (unpick) {
-    S.clearBarcodeResolution(unpick.dataset.unresolveEan);
-    render();
-    return toast('Resolution cleared');
-  }
-
-  // --- Masters tabs ---
-  const mt = t.closest?.('[data-master-tab]');
-  if (mt) {
-    masterTab = mt.dataset.masterTab;
-    masterQ = '';
-    return render();
-  }
-
-  if (t.id === 'reset-data') {
-    S.resetAll();
-    filter = {};
-    render();
-    return toast('Demo data reset');
-  }
-
-  if (t.id === 'clear-data') {
-    if (!confirm('Remove all demo POs and start with an empty board?\n\nMasters and barcode decisions are kept.')) return;
-    S.clearPos();
-    filter = {};
-    location.hash = '#/pos';
-    render();
-    return toast('Board cleared — upload a real PO to begin');
-  }
-});
-
-/* Selects and date inputs on the PO list, and the masters search. */
-document.addEventListener('change', (e) => {
-  const sel = e.target.closest?.('[data-select]');
-  if (sel) {
-    const key = sel.dataset.select;
-    filter = { ...filter, [key]: sel.value || undefined };
-    return render();
-  }
-});
-
-/* Re-rendering replaces the input, so caret position has to be restored or
-   typing jumps to the end after every keystroke. */
-function liveSearch(el, apply) {
-  const pos = el.selectionStart;
-  const id = '#' + el.id;
-  apply(el.value);
-  render();
-  const next = $(id);
-  next?.focus();
-  next?.setSelectionRange(pos, pos);
-}
-
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'po-search')
-    return liveSearch(e.target, (v) => { filter = { ...filter, q: v || undefined }; });
-  if (e.target.id === 'master-search')
-    return liveSearch(e.target, (v) => { masterQ = v; });
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && drawerOpen()) closeDrawer();
-});
-
-window.addEventListener('hashchange', () => {
-  closeDrawer();
-  render();
-});
-
-S.subscribe(renderNavCounts);
-
-/* ----------------------------------------------------------------- boot -- */
-
-let savedTheme = 'system';
-try { savedTheme = localStorage.getItem(THEME_KEY) || 'system'; } catch {}
-applyTheme(savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'system');
+let saved = 'system';
+try { saved = localStorage.getItem(THEME_KEY) || 'system'; } catch {}
+applyTheme(saved === 'light' || saved === 'dark' ? saved : 'system');
 
 S.load();
 render();

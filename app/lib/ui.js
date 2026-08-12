@@ -12,9 +12,15 @@ export const esc = (v) =>
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+/**
+ * A severity glyph carries its own hue — `currentColor` alone made every glyph
+ * render in body ink, which silently removed the colour channel from alerts.
+ * The glyph shape is still the load-bearing signal; the hue is the fast path.
+ */
 export function glyph(band, cls = '') {
-  const g = { breach: 'gl-square', act: 'gl-triangle', track: 'gl-circle', settled: 'gl-bar' }[band];
-  return `<i class="gl ${g} ${cls}"></i>`;
+  const g = { breach: 'gl-square', act: 'gl-triangle', track: 'gl-circle', settled: 'gl-bar' }[band]
+    ?? 'gl-circle';
+  return `<i class="gl ${g} ${cls}" data-tone="${band}"></i>`;
 }
 
 let toastTimer;
