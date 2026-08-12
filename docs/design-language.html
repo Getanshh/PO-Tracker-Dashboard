@@ -1,0 +1,1759 @@
+<title>Dock Design Language</title>
+<style>
+/* ============================================================
+   DOCK — Design language for the Charliee PO operations console
+   Tokens first. Every component below is written against roles,
+   never raw hex, so both themes swap in one place.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* — Neutrals. Cool bias toward the indigo accent, never pure grey — */
+  --canvas:          #F4F5F7;
+  --surface:         #FFFFFF;
+  --surface-sunken:  #EDEFF3;
+  --surface-raised:  #FFFFFF;
+  --hairline:        #E3E5EB;
+  --hairline-2:      #D0D4DD;
+
+  --ink:             #14161C;
+  --ink-2:           #565B6B;
+  --ink-3:           #868C9C;
+
+  /* — Accent. Stamp-pad indigo: interactive + machine-provisional only — */
+  --accent:          #2438B8;
+  --accent-hover:    #1C2C96;
+  --accent-wash:     #EDEFFB;
+  --accent-line:     #C3CAF0;
+
+  /* — Severity. Exactly three hues in the entire product.
+       Two steps each: the MARK (rails, glyphs, meters, chart marks — the
+       validated palette) and the INK (text on the wash, darkened to clear
+       4.5:1 at 12px). Never use a mark step as text. — */
+  --breach:          #C7302F;
+  --breach-ink:      #C7302F;
+  --breach-wash:     #FBECEC;
+  --breach-line:     #F0CFCE;
+
+  --act:             #B4790B;
+  --act-ink:         #8E5C06;
+  --act-wash:        #FCF3E2;
+  --act-line:        #EEDCB4;
+
+  --clear:           #1F8B52;
+  --clear-ink:       #1B7A48;
+  --clear-wash:      #E8F5ED;
+  --clear-line:      #C4E3D1;
+
+  --shadow-1: 0 1px 2px rgba(20,22,28,.05), 0 0 0 .5px rgba(20,22,28,.06);
+  --shadow-2: 0 4px 14px rgba(20,22,28,.07), 0 0 0 .5px rgba(20,22,28,.06);
+  --shadow-3: 0 14px 40px rgba(20,22,28,.12), 0 0 0 .5px rgba(20,22,28,.08);
+
+  /* — Type — */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Mono", "Roboto Mono", monospace;
+
+  /* — Space. 4pt base — */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px; --s5: 20px;
+  --s6: 24px; --s7: 32px; --s8: 40px; --s9: 48px; --s10: 64px; --s11: 80px;
+
+  /* — Form — */
+  --r-control: 6px;
+  --r-card:    10px;
+  --r-panel:   14px;
+  --r-pill:    999px;
+
+  /* — Motion — */
+  --ease: cubic-bezier(.32,.72,0,1);
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-slow: 260ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas:          #0B0C10;
+    --surface:         #15171E;
+    --surface-sunken:  #101218;
+    --surface-raised:  #1C1F28;
+    --hairline:        #262A34;
+    --hairline-2:      #333847;
+
+    --ink:             #F2F3F6;
+    --ink-2:           #A5AAB9;
+    --ink-3:           #737989;
+
+    --accent:          #8A97F5;
+    --accent-hover:    #A3ADF8;
+    --accent-wash:     #1A1E38;
+    --accent-line:     #343B66;
+
+    --breach:          #F4645C;
+    --breach-ink:      #F4645C;
+    --breach-wash:     #2A1618;
+    --breach-line:     #4A2427;
+
+    --act:             #E0A32A;
+    --act-ink:         #E0A32A;
+    --act-wash:        #2A2110;
+    --act-line:        #4A3A16;
+
+    --clear:           #35B269;
+    --clear-ink:       #35B269;
+    --clear-wash:      #10241A;
+    --clear-line:      #1E4430;
+
+    --shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 0 0 .5px rgba(255,255,255,.07);
+    --shadow-2: 0 4px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
+    --shadow-3: 0 14px 40px rgba(0,0,0,.6), 0 0 0 .5px rgba(255,255,255,.09);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas:          #0B0C10;
+  --surface:         #15171E;
+  --surface-sunken:  #101218;
+  --surface-raised:  #1C1F28;
+  --hairline:        #262A34;
+  --hairline-2:      #333847;
+
+  --ink:             #F2F3F6;
+  --ink-2:           #A5AAB9;
+  --ink-3:           #737989;
+
+  --accent:          #8A97F5;
+  --accent-hover:    #A3ADF8;
+  --accent-wash:     #1A1E38;
+  --accent-line:     #343B66;
+
+  --breach:          #F4645C;
+  --breach-ink:      #F4645C;
+  --breach-wash:     #2A1618;
+  --breach-line:     #4A2427;
+
+  --act:             #E0A32A;
+  --act-ink:         #E0A32A;
+  --act-wash:        #2A2110;
+  --act-line:        #4A3A16;
+
+  --clear:           #35B269;
+  --clear-ink:       #35B269;
+  --clear-wash:      #10241A;
+  --clear-line:      #1E4430;
+
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 0 0 .5px rgba(255,255,255,.07);
+  --shadow-2: 0 4px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
+  --shadow-3: 0 14px 40px rgba(0,0,0,.6), 0 0 0 .5px rgba(255,255,255,.09);
+}
+
+/* ============================ base ============================ */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: -.004em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { text-wrap: balance; margin: 0; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent); text-underline-offset: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: .92em; letter-spacing: -.01em; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* ============================ shell ============================ */
+
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: var(--s10);
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 var(--s7) var(--s11);
+}
+
+.toc {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding: var(--s10) 0 var(--s7);
+}
+.toc-brand {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  padding-bottom: var(--s4);
+  margin-bottom: var(--s4);
+  border-bottom: 1px solid var(--hairline);
+}
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; counter-reset: toc; }
+.toc a {
+  display: flex;
+  gap: var(--s3);
+  padding: 5px 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--t-fast) var(--ease);
+}
+.toc a::before {
+  counter-increment: toc;
+  content: counter(toc, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  padding-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.toc a:hover { color: var(--accent); }
+
+main { min-width: 0; padding-top: var(--s10); }
+
+/* ============================ masthead ============================ */
+
+.masthead { padding-bottom: var(--s9); border-bottom: 1px solid var(--hairline); margin-bottom: var(--s9); }
+.eyebrow {
+  font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: var(--s4);
+}
+.masthead h1 {
+  font-size: clamp(38px, 6vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  font-weight: 600;
+  max-width: 15ch;
+}
+.masthead .lede {
+  font-size: 19px; line-height: 1.55; color: var(--ink-2);
+  max-width: 60ch; margin-top: var(--s5); letter-spacing: -.008em;
+}
+.masthead-meta {
+  display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6);
+  margin-top: var(--s7); padding-top: var(--s5);
+  border-top: 1px solid var(--hairline);
+  font-size: 12.5px; color: var(--ink-3);
+}
+.masthead-meta b { color: var(--ink-2); font-weight: 500; }
+
+/* ============================ sections ============================ */
+
+section { margin-bottom: var(--s11); scroll-margin-top: var(--s6); }
+.sec-head { margin-bottom: var(--s7); }
+.sec-num {
+  font-family: var(--font-mono); font-size: 12px; color: var(--accent);
+  letter-spacing: .04em; display: block; margin-bottom: var(--s2);
+  font-variant-numeric: tabular-nums;
+}
+.sec-head h2 { font-size: 30px; letter-spacing: -.022em; line-height: 1.15; }
+.sec-head p { color: var(--ink-2); max-width: 66ch; margin-top: var(--s3); font-size: 16px; }
+
+h3 { font-size: 18px; letter-spacing: -.014em; margin: var(--s8) 0 var(--s3); }
+h4 { font-size: 14px; letter-spacing: -.006em; margin: var(--s6) 0 var(--s2); }
+.prose { max-width: 66ch; color: var(--ink-2); }
+.prose + .prose { margin-top: var(--s3); }
+.prose strong { color: var(--ink); font-weight: 600; }
+
+.label {
+  font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* specimen plane — live UI sits recessed, distinct from the spec prose */
+.spec {
+  background: var(--surface-sunken);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-panel);
+  padding: var(--s6);
+  margin: var(--s5) 0;
+}
+.spec-cap {
+  font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: var(--s4); display: block;
+}
+.spec-note { font-size: 13px; color: var(--ink-3); margin-top: var(--s4); max-width: 70ch; }
+
+.rule { height: 1px; background: var(--hairline); border: 0; margin: var(--s8) 0; }
+
+/* ============================ principles ============================ */
+
+.principles { display: grid; gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); border-radius: var(--r-panel); overflow: hidden; }
+.principle { background: var(--surface); padding: var(--s6); display: grid; grid-template-columns: 40px minmax(0,1fr); gap: var(--s4); }
+.principle .pk {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); padding-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.principle h4 { margin: 0 0 var(--s1); font-size: 15.5px; color: var(--ink); letter-spacing: -.01em; }
+.principle p { font-size: 14px; color: var(--ink-2); line-height: 1.55; }
+
+/* ============================ tables ============================ */
+
+.tbl-wrap { overflow-x: auto; margin: var(--s5) 0; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 520px; }
+th {
+  text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--ink-3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--hairline); white-space: nowrap;
+}
+td { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--hairline); color: var(--ink-2); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+td b, td strong { color: var(--ink); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 12.5px; }
+
+/* ============================ swatches ============================ */
+
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); margin: var(--s4) 0; }
+.sw { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; }
+.sw-chip { height: 60px; border-bottom: 1px solid var(--hairline); }
+.sw-body { padding: var(--s3); }
+.sw-name { font-size: 12.5px; font-weight: 600; color: var(--ink); letter-spacing: -.005em; }
+.sw-val { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+.sw-use { font-size: 11.5px; color: var(--ink-3); margin-top: var(--s2); line-height: 1.4; }
+
+/* ============================ THE LIFE RAIL ============================
+   Signature element. A PO is a countdown; the rail is the clock.
+   Track = full PO life. Fill = elapsed. Hue = band. */
+
+.rail {
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: var(--hairline-2);
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  align-self: stretch;
+  min-height: 34px;
+}
+.rail::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--consumed, 50%);
+  background: var(--rail-hue, var(--ink-3));
+  border-radius: var(--r-pill);
+}
+.rail[data-band="breach"] { --rail-hue: var(--breach); }
+.rail[data-band="act"]    { --rail-hue: var(--act); }
+.rail[data-band="track"]  { --rail-hue: var(--clear); }
+.rail[data-band="settled"]{ --rail-hue: var(--ink-3); }
+
+.rail-demo-row { display: flex; gap: var(--s5); flex-wrap: wrap; }
+.rail-demo { display: flex; gap: var(--s3); align-items: stretch; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card); padding: var(--s3) var(--s4) var(--s3) var(--s3); min-width: 168px; }
+.rail-demo-b { display: flex; flex-direction: column; justify-content: center; }
+.rail-demo-t { font-size: 13px; font-weight: 600; color: var(--ink); }
+.rail-demo-s { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* ============================ chips & pills ============================ */
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; letter-spacing: -.002em;
+  padding: 3px 9px 3px 7px; border-radius: var(--r-pill);
+  border: 1px solid transparent; white-space: nowrap;
+}
+.chip .gl { flex: none; }
+/* Chip TEXT takes the ink step; the glyph inherits it too and stays legible.
+   The mark steps are reserved for rails, meters and chart marks. */
+.chip[data-band="breach"]  { background: var(--breach-wash); color: var(--breach-ink); border-color: var(--breach-line); }
+.chip[data-band="act"]     { background: var(--act-wash);    color: var(--act-ink);    border-color: var(--act-line); }
+.chip[data-band="track"]   { background: transparent;        color: var(--clear-ink);  border-color: var(--clear-line); }
+.chip[data-band="settled"] { background: transparent;        color: var(--ink-3);      border-color: var(--hairline-2); }
+
+/* Glyph channel — severity NEVER rides on hue alone.
+   square = breach · triangle = act now · circle = on track · bar = settled */
+.gl { width: 9px; height: 9px; display: inline-block; background: currentColor; }
+.gl-square   { border-radius: 1.5px; }
+.gl-triangle { background: none; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid currentColor; }
+.gl-circle   { border-radius: 50%; background: none; border: 2px solid currentColor; }
+.gl-bar      { height: 2.5px; border-radius: 2px; margin-bottom: 1px; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 500;
+  padding: 2px 8px; border-radius: var(--r-pill);
+  background: var(--surface-sunken); color: var(--ink-2);
+  border: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .pill,
+.spec .pill { background: var(--canvas); }
+
+.chip-row { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; }
+
+/* ============================ KPI tiles ============================ */
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s3); }
+.kpi {
+  background: var(--surface); border: 1px solid var(--hairline);
+  border-radius: var(--r-card); padding: var(--s4) var(--s4) var(--s3);
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.kpi-l { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.kpi-v { font-size: 27px; font-weight: 600; letter-spacing: -.028em; color: var(--ink); line-height: 1.15; }
+.kpi-v .u { font-size: 16px; font-weight: 500; color: var(--ink-2); letter-spacing: -.01em; }
+.kpi-split { display: flex; gap: var(--s3); margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--hairline); font-size: 11.5px; color: var(--ink-3); }
+.kpi-split span { font-variant-numeric: tabular-nums; }
+.kpi-split b { color: var(--ink-2); font-weight: 600; }
+.kpi-d { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi-d[data-dir="good"] { color: var(--clear); }
+.kpi-d[data-dir="bad"]  { color: var(--breach); }
+.kpi[data-alarm="true"] { background: var(--breach-wash); border-color: var(--breach-line); }
+.kpi[data-alarm="true"] .kpi-v { color: var(--breach); }
+.kpi[data-alarm="true"] .kpi-split { border-top-color: var(--breach-line); }
+
+/* ============================ meter ============================ */
+
+.meter { display: flex; flex-direction: column; gap: 5px; }
+.meter-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); font-size: 12.5px; }
+.meter-top .mv { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+.meter-track { height: 6px; border-radius: var(--r-pill); background: var(--hairline-2); overflow: hidden; position: relative; }
+.meter-fill { height: 100%; border-radius: var(--r-pill); background: var(--clear); }
+.meter[data-band="act"] .meter-fill    { background: var(--act); }
+.meter[data-band="breach"] .meter-fill { background: var(--breach); }
+.meter-tick { position: absolute; top: -2px; bottom: -2px; width: 1.5px; background: var(--ink-3); opacity: .55; }
+
+/* ============================ PO row ============================ */
+
+.po-list { display: flex; flex-direction: column; gap: var(--s2); }
+.po-row {
+  display: grid;
+  grid-template-columns: 3px minmax(180px, 2.1fr) minmax(120px, 1.1fr) minmax(104px, .8fr) minmax(120px, 1fr);
+  gap: var(--s4);
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  padding: var(--s3) var(--s4) var(--s3) var(--s3);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.po-row:hover { border-color: var(--hairline-2); box-shadow: var(--shadow-1); transform: translateY(-1px); }
+.po-row[data-band="breach"] { background: var(--breach-wash); border-color: var(--breach-line); }
+
+.po-id { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.po-num { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; }
+.po-sub { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.po-k { font-size: 10.5px; color: var(--ink-3); letter-spacing: .04em; text-transform: uppercase; font-weight: 600; }
+.po-val { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* importance rides TYPE WEIGHT + SCALE, never a second colour */
+.po-val[data-tier="A"] { font-size: 17px; font-weight: 700; letter-spacing: -.022em; }
+.po-val[data-tier="B"] { font-size: 15px; font-weight: 600; letter-spacing: -.014em; }
+.po-val[data-tier="C"] { font-size: 13.5px; font-weight: 400; color: var(--ink-2); }
+
+.po-right { display: flex; justify-content: flex-end; }
+
+/* ============================ lifecycle stepper ============================ */
+
+.stepper { display: flex; align-items: flex-start; overflow-x: auto; padding-bottom: var(--s2); gap: 0; }
+.step { display: flex; flex-direction: column; gap: 6px; min-width: 92px; flex: 1; position: relative; }
+.step-bar { height: 3px; border-radius: var(--r-pill); background: var(--hairline-2); margin-right: 2px; }
+.step[data-state="done"] .step-bar { background: var(--clear); }
+.step[data-state="now"] .step-bar  { background: var(--accent); }
+.step[data-state="over"] .step-bar { background: var(--act); }
+.step[data-state="late"] .step-bar { background: var(--breach); }
+.step-n { font-size: 11.5px; font-weight: 600; color: var(--ink-3); letter-spacing: -.002em; }
+.step[data-state="done"] .step-n,
+.step[data-state="now"] .step-n,
+.step[data-state="over"] .step-n,
+.step[data-state="late"] .step-n { color: var(--ink); }
+.step-d { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.step[data-state="over"] .step-d { color: var(--act-ink); font-weight: 600; }
+.step[data-state="late"] .step-d { color: var(--breach-ink); font-weight: 600; }
+
+/* ============================ alerts ============================ */
+
+.alerts { display: flex; flex-direction: column; gap: var(--s2); }
+.alert {
+  display: grid; grid-template-columns: 20px minmax(0,1fr) auto; gap: var(--s3);
+  align-items: start; padding: var(--s3) var(--s4);
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
+}
+.alert[data-band="breach"] { background: var(--breach-wash); border-color: var(--breach-line); }
+.alert-ic { padding-top: 4px; }
+.alert-t { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.alert-s { font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+.alert-n { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.alert[data-band="breach"] .alert-n { color: var(--breach); }
+
+/* ============================ provisional (AI) ============================ */
+
+.prov {
+  border-bottom: 1.5px dashed var(--accent-line);
+  background: var(--accent-wash);
+  padding: 0 3px; border-radius: 3px 3px 0 0;
+  color: var(--ink);
+}
+.prov-key { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.unresolved {
+  background: var(--breach-wash); color: var(--breach);
+  border-bottom: 1.5px dashed var(--breach); padding: 0 3px; border-radius: 3px 3px 0 0; font-weight: 600;
+}
+
+/* ============================ buttons ============================ */
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: 13.5px; font-weight: 500; letter-spacing: -.006em;
+  padding: 7px 14px; border-radius: var(--r-control);
+  border: 1px solid var(--hairline-2); background: var(--surface); color: var(--ink);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.btn:hover { border-color: var(--ink-3); }
+.btn:active { transform: scale(.98); }
+.btn[data-v="primary"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn[data-v="primary"]:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+:root[data-theme="dark"] .btn[data-v="primary"] { color: #10121A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn[data-v="primary"] { color: #10121A; } }
+.btn[data-v="danger"] { background: var(--breach); border-color: var(--breach); color: #fff; font-weight: 600; }
+.btn[data-v="quiet"] { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn[data-v="quiet"]:hover { background: var(--surface-sunken); border-color: transparent; color: var(--ink); }
+
+/* ============================ triage matrix ============================ */
+
+.matrix-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.matrix { position: relative; width: 100%; }
+.matrix svg { display: block; width: 100%; height: auto; overflow: visible; }
+.q-label { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: var(--ink-3); }
+.ax-label { font-size: 11px; fill: var(--ink-3); }
+.ax-title { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; fill: var(--ink-3); }
+.grid-line { stroke: var(--hairline); stroke-width: 1; }
+.quad-line { stroke: var(--hairline-2); stroke-width: 1; }
+.dot-ring { stroke: var(--surface-sunken); stroke-width: 2; }
+.mk { cursor: pointer; transition: opacity var(--t-fast) var(--ease); }
+.mk:hover { opacity: .75; }
+
+.tip {
+  position: absolute; pointer-events: none; opacity: 0;
+  background: var(--surface-raised); border: 1px solid var(--hairline-2);
+  border-radius: var(--r-card); box-shadow: var(--shadow-3);
+  padding: var(--s3); font-size: 12px; min-width: 172px; z-index: 20;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.tip[data-on="1"] { opacity: 1; }
+.tip-t { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+.tip-s { color: var(--ink-3); font-size: 11.5px; margin-bottom: 6px; }
+.tip-r { display: flex; justify-content: space-between; gap: var(--s4); color: var(--ink-2); font-size: 11.5px; }
+.tip-r b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.legend { display: flex; gap: var(--s4); flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-2); }
+.legend-i { display: inline-flex; align-items: center; gap: 6px; }
+
+details.table-view { margin-top: var(--s3); }
+details.table-view summary { font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+details.table-view summary:hover { color: var(--accent); }
+
+/* ============================ screens ============================ */
+
+.screen {
+  background: var(--surface); border: 1px solid var(--hairline-2);
+  border-radius: var(--r-panel); overflow: hidden; box-shadow: var(--shadow-2);
+}
+.screen-bar {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s3) var(--s4); border-bottom: 1px solid var(--hairline);
+  background: var(--surface);
+}
+.screen-dots { display: flex; gap: 5px; }
+.screen-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--hairline-2); display: block; }
+.screen-title { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.screen-body { padding: var(--s5); background: var(--canvas); }
+.screen-h { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); margin-bottom: var(--s4); flex-wrap: wrap; }
+.screen-h h4 { margin: 0; font-size: 17px; letter-spacing: -.016em; }
+.screen-h p { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+.filterbar { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; margin-bottom: var(--s4); }
+.fchip {
+  font-size: 12.5px; padding: 5px 11px; border-radius: var(--r-pill);
+  border: 1px solid var(--hairline-2); background: var(--surface); color: var(--ink-2); cursor: pointer;
+  transition: all var(--t-fast) var(--ease);
+}
+.fchip[data-on="1"] { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+.fchip:hover { border-color: var(--ink-3); }
+
+/* ============================ misc ============================ */
+
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s5); }
+.dont-do { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s3); margin-top: var(--s4); }
+.dd { border: 1px solid var(--hairline); border-radius: var(--r-card); padding: var(--s4); background: var(--surface); }
+.dd-h { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin-bottom: var(--s2); }
+.dd[data-k="do"] .dd-h { color: var(--clear); }
+.dd[data-k="dont"] .dd-h { color: var(--breach); }
+.dd p { font-size: 13.5px; color: var(--ink-2); }
+
+.callout {
+  border-left: 2px solid var(--accent); background: var(--accent-wash);
+  padding: var(--s4) var(--s5); border-radius: 0 var(--r-card) var(--r-card) 0;
+  margin: var(--s5) 0; font-size: 14px; color: var(--ink-2); max-width: 72ch;
+}
+.callout b { color: var(--ink); }
+
+pre {
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
+  padding: var(--s4); overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px;
+  line-height: 1.65; color: var(--ink-2); margin: var(--s4) 0;
+}
+pre .c { color: var(--ink-3); }
+pre .k { color: var(--accent); }
+
+.type-row { display: flex; align-items: baseline; gap: var(--s5); padding: var(--s3) 0; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+.type-row:last-child { border-bottom: 0; }
+.type-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); min-width: 168px; font-variant-numeric: tabular-nums; }
+.type-samp { color: var(--ink); min-width: 0; }
+
+footer {
+  border-top: 1px solid var(--hairline); padding-top: var(--s6); margin-top: var(--s10);
+  font-size: 12.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: var(--s5); flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0,1fr); gap: 0; padding: 0 var(--s5) var(--s9); }
+  .toc { position: static; max-height: none; padding: var(--s7) 0 0; }
+  .toc ol { flex-direction: row; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+  main { padding-top: var(--s7); }
+  .po-row { grid-template-columns: 3px minmax(0,1fr); row-gap: var(--s3); }
+  .po-right { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+</style>
+
+<div class="shell">
+
+<nav class="toc" aria-label="Contents">
+  <div class="toc-brand">Dock</div>
+  <ol>
+    <li><a href="#thesis">The thesis</a></li>
+    <li><a href="#priority">Priority model</a></li>
+    <li><a href="#color">Colour</a></li>
+    <li><a href="#type">Typography</a></li>
+    <li><a href="#form">Space &amp; form</a></li>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#screens">The three surfaces</a></li>
+    <li><a href="#trust">AI &amp; trust</a></li>
+    <li><a href="#states">States</a></li>
+    <li><a href="#access">Accessibility</a></li>
+    <li><a href="#tokens">Tokens</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="masthead">
+  <div class="eyebrow">Design language · Charliee × Logus Sales Corporation</div>
+  <h1>A purchase order is a countdown, not a record.</h1>
+  <p class="lede">Dock is the design language for the PO operations console. It is built on one observation: every PO on this system is dying. It arrives with an expiry date, and if it is not appointed, invoiced, delivered and receipted before that date, it becomes worthless — a live order turns into an unserviced penalty. So the interface is not a filing cabinet. It is a clock with a list attached.</p>
+  <div class="masthead-meta">
+    <span><b>Scope</b> &nbsp;8 marketplaces · 2 channels · 233 SKUs</span>
+    <span><b>Roles</b> &nbsp;Operations · Manager · Leadership</span>
+    <span><b>Hues</b> &nbsp;3 semantic + 1 accent</span>
+    <span><b>Base</b> &nbsp;4pt grid · system sans + mono</span>
+  </div>
+</header>
+
+<!-- ============================== 01 THESIS ============================== -->
+<section id="thesis">
+  <div class="sec-head">
+    <span class="sec-num">01</span>
+    <h2>The thesis</h2>
+    <p>Everything downstream — palette size, type weights, the shape of a row — falls out of five decisions. Where a rule below conflicts with a taste preference later, the rule wins.</p>
+  </div>
+
+  <div class="principles">
+    <div class="principle">
+      <div class="pk">P1</div>
+      <div>
+        <h4>The canvas is monochrome. Colour is a signal, and signals are rare.</h4>
+        <p>Graphite on white carries 95% of the interface. Three semantic hues exist — breach, act now, on track — plus one indigo accent for things you can click. A format badge does not get a colour. A channel does not get a colour. If a colour is not telling you to <em>do</em> something, it is noise, and it steals urgency from the colours that are.</p>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="pk">P2</div>
+      <div>
+        <h4>Urgency and importance are two different channels, and they must never share one.</h4>
+        <p>Urgency is <em>time</em>: it rides colour and the countdown rail. Importance is <em>money</em>: it rides type size and weight. A ₹94K PO is physically larger on screen than an ₹8K PO. A PO expiring tomorrow is red. A large PO expiring tomorrow is large <em>and</em> red — and it reads instantly as the thing to do first, without a legend.</p>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="pk">P3</div>
+      <div>
+        <h4>Colour never carries meaning alone.</h4>
+        <p>Every severity mark ships with a glyph and a word. This is not decoration: red and green measure a deutan separation of ΔE 5.0 — for roughly 1 in 12 men they are the same colour. The square, the triangle and the ring are the load-bearing channel; the hue is a fast path for everyone else.</p>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="pk">P4</div>
+      <div>
+        <h4>Machine-entered data looks provisional until a human commits it.</h4>
+        <p>The AI reads the PO; it does not get to be believed silently. Extracted values wear an indigo dashed underline until someone confirms them, at which point the marking disappears for good. Trust is earned per field, and the interface shows exactly where it has not been earned yet.</p>
+      </div>
+    </div>
+    <div class="principle">
+      <div class="pk">P5</div>
+      <div>
+        <h4>Numbers are the interface. Everything else is scaffolding.</h4>
+        <p>Every identifier — PO number, EAN, vendor code, UTR, e-way bill — is set in mono, because they are read digit-by-digit and compared, not skimmed. Every quantity column is tabular. Every rupee figure uses Indian grouping (₹1,00,000 → ₹1.0L). Chrome recedes; figures do not.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Naming.</b> The system is called <b>Dock</b> — the place a PO physically ends its life, and the thing an appointment is booked against. Use it for the design system only. The product the team logs into is the <b>PO Console</b>.
+  </div>
+</section>
+
+<!-- ============================== 02 PRIORITY ============================== -->
+<section id="priority">
+  <div class="sec-head">
+    <span class="sec-num">02</span>
+    <h2>The priority model</h2>
+    <p>The heart of the system. Every PO resolves to one of four bands by a scored formula, and that band determines its colour, its glyph, its position in the list and whether it appears on the leadership view at all. Nothing in the interface is sorted by date received.</p>
+  </div>
+
+  <h3>Two inputs, deliberately separate</h3>
+  <p class="prose"><strong>Urgency</strong> comes from the clock and from blocking gates. <strong>Importance</strong> comes from money at risk. They are scored independently so that a manager can filter on either without the other contaminating it.</p>
+
+  <h4>Urgency score — from <code>po_expiry</code>, plus gates</h4>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Condition</th><th>Base</th><th>Reasoning</th></tr></thead>
+      <tbody>
+        <tr><td>Expired, no GRN recorded</td><td class="num">100</td><td>Dead order. Revenue already lost; only a debit note follows.</td></tr>
+        <tr><td>Expires today</td><td class="num">96</td><td>Dispatch cut-off has almost certainly passed.</td></tr>
+        <tr><td>1–2 days remaining</td><td class="num">88</td><td>Appointment must already exist or it will not land.</td></tr>
+        <tr><td>3–5 days remaining</td><td class="num">65</td><td>Actionable window. Invoice and book the dock.</td></tr>
+        <tr><td>6–10 days remaining</td><td class="num">40</td><td>Planning horizon.</td></tr>
+        <tr><td>&gt; 10 days remaining</td><td class="num">20</td><td>Background.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="margin-top:var(--s3)">Then add gates, capped at 100: <strong>+15</strong> no appointment booked and ≤ 5 days left · <strong>+20</strong> any <code>UNRESOLVED</code> line blocking invoicing · <strong>+10</strong> delivered but awaiting GRN &gt; 7 days · <strong>+10</strong> payment ageing &gt; 45 days.</p>
+
+  <h4>Importance score — from money at risk</h4>
+  <p class="prose">Importance is <strong>continuous</strong>, not banded. An early draft scored it in three tiers and it was wrong for two reasons: it threw away the difference between a ₹26K and a ₹99K PO, and on the triage matrix it stacked every PO onto three horizontal lines so marks collided. Value saturates at ₹1.5L — above that, a PO is simply "as important as it gets".</p>
+  <pre>importance = min(<span class="k">100</span>, <span class="k">100</span> × value / <span class="k">150000</span> × channelWeight)
+
+<span class="c">// channelWeight — quick commerce SLAs are tighter and</span>
+<span class="c">// fill-rate penalties bite harder</span>
+Quick Commerce  <span class="k">1.15</span>      Modern Trade  <span class="k">1.00</span></pre>
+  <p class="prose">Value <em>tiers</em> still exist, but only to pick the type treatment — type sizes have to be discrete, scores do not.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Value tier</th><th>PO value</th><th>Type treatment</th></tr></thead>
+      <tbody>
+        <tr><td><b>Tier A</b> — Major</td><td>≥ ₹1.00L</td><td>17px / 700</td></tr>
+        <tr><td><b>Tier B</b> — Standard</td><td>₹25K – ₹99.9K</td><td>15px / 600</td></tr>
+        <tr><td><b>Tier C</b> — Minor</td><td>&lt; ₹25K</td><td>13.5px / 400, secondary ink</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Overrides beat the score</h3>
+  <p class="prose">Some conditions are categorical failures and must not be averaged away. An expired unserviced PO is a breach whether it was worth ₹8K or ₹8L — scoring it would let a small one slip into amber, which is exactly the bug the product exists to prevent. So overrides are evaluated <strong>first</strong>, and the score only decides the rest.</p>
+
+  <pre><span class="c">// priority.ts — overrides first, then the score</span>
+
+<span class="k">if</span> (status ∈ terminalSet)          → <span class="k">"settled"</span>  ▬
+<span class="k">if</span> (pastExpiry && !grnDate)        → <span class="k">"breach"</span>   ■   <span class="c">// unserviced</span>
+<span class="k">if</span> (hasUnresolvedLine)             → <span class="k">"act"</span>      ▲   <span class="c">// cannot invoice</span>
+<span class="k">if</span> (paymentAgeingDays &gt; <span class="k">45</span>)       → <span class="k">"act"</span>      ▲
+<span class="k">if</span> (fillRate &lt; <span class="k">0.90</span> && !closed)    → <span class="k">"act"</span>      ▲
+
+<span class="c">// otherwise, score it</span>
+priority = <span class="k">0.65</span> × urgency + <span class="k">0.35</span> × importance
+
+priority ≥ <span class="k">70</span>  → <span class="k">"act"</span>    ▲   amber, chip only
+otherwise    → <span class="k">"track"</span>  ○   green ring, no fill
+
+<span class="c">// sort: band rank first, then score descending —</span>
+<span class="c">// an override always outranks a raw score</span></pre>
+
+  <p class="prose">Four bands, four glyphs, and no fifth state. Every override carries its <em>reason</em> into the chip label — "Act now · 59d ageing" rather than a bare "Act now" — so the row explains itself without a click.</p>
+
+  <h3>The four bands</h3>
+  <div class="spec">
+    <span class="spec-cap">Band specimens · glyph + word + hue, always together</span>
+    <div class="chip-row">
+      <span class="chip" data-band="breach"><i class="gl gl-square"></i>Breach · 2d over</span>
+      <span class="chip" data-band="act"><i class="gl gl-triangle"></i>Act now · 2d left</span>
+      <span class="chip" data-band="track"><i class="gl gl-circle"></i>On track · 8d left</span>
+      <span class="chip" data-band="settled"><i class="gl gl-bar"></i>Settled</span>
+    </div>
+    <p class="spec-note">Read them in greyscale, or with a red–green filter: the square, triangle, ring and bar still separate cleanly. That is the test any new state must pass before it is allowed a hue.</p>
+  </div>
+
+  <h3>The Life Rail</h3>
+  <p class="prose">The signature element, and the one piece of geometry unique to this product. Every PO row carries a 3px vertical rail. The <strong>track</strong> is the PO's whole life, from <code>po_date</code> to <code>po_expiry</code>. The <strong>fill</strong> is how much of that life has been spent. Hue is the band.</p>
+  <pre>consumed = (today − po_date) / (po_expiry − po_date)   <span class="c">// clamp 0…1</span>
+
+<span class="c">// IRA42137152 · BigBasket · 05 Aug → 20 Aug · today 12 Aug</span>
+<span class="c">// 7 of 15 days spent → rail 47% full, 8 days left, band "track"</span></pre>
+
+  <div class="spec">
+    <span class="spec-cap">Life Rail · same component, four states</span>
+    <div class="rail-demo-row">
+      <div class="rail-demo">
+        <div class="rail" data-band="breach" style="--consumed:100%"></div>
+        <div class="rail-demo-b"><span class="rail-demo-t">Expired</span><span class="rail-demo-s">2 days over · no GRN</span></div>
+      </div>
+      <div class="rail-demo">
+        <div class="rail" data-band="act" style="--consumed:83%"></div>
+        <div class="rail-demo-b"><span class="rail-demo-t">2 days left</span><span class="rail-demo-s">10 of 12 days spent</span></div>
+      </div>
+      <div class="rail-demo">
+        <div class="rail" data-band="track" style="--consumed:47%"></div>
+        <div class="rail-demo-b"><span class="rail-demo-t">8 days left</span><span class="rail-demo-s">7 of 15 days spent</span></div>
+      </div>
+      <div class="rail-demo">
+        <div class="rail" data-band="settled" style="--consumed:100%"></div>
+        <div class="rail-demo-b"><span class="rail-demo-t">Paid</span><span class="rail-demo-s">closed 04 Aug</span></div>
+      </div>
+    </div>
+    <p class="spec-note">A nearly-full rail means nearly out of time, whatever the colour. This is why the rail earns its place over a plain severity stripe: it encodes the <em>rate</em> of the problem, not just its current state, and it is legible from across a room.</p>
+  </div>
+
+  <h3>Triage matrix — the leadership view</h3>
+  <p class="prose">Urgency on x, importance on y, one mark per open PO, area proportional to PO value. This is the only chart on the default dashboard, and it exists to answer one question: <em>what do we chase this afternoon?</em></p>
+
+  <div class="spec">
+    <span class="spec-cap">Open POs · 12 Aug 2026</span>
+    <div class="matrix-wrap">
+      <div class="matrix" id="matrix">
+        <svg viewBox="0 0 640 380" role="img" aria-label="Scatter plot of open purchase orders by urgency and importance">
+          <g id="mx-grid"></g>
+          <g id="mx-quad"></g>
+          <g id="mx-marks"></g>
+          <g id="mx-axes"></g>
+        </svg>
+        <div class="tip" id="mx-tip" role="status"></div>
+      </div>
+      <div class="legend">
+        <span class="legend-i"><i class="gl gl-square" style="color:var(--breach)"></i>Breach</span>
+        <span class="legend-i"><i class="gl gl-triangle" style="color:var(--act)"></i>Act now</span>
+        <span class="legend-i"><i class="gl gl-circle" style="color:var(--clear)"></i>On track</span>
+        <span class="legend-i" style="color:var(--ink-3)">Area ∝ PO value</span>
+      </div>
+      <details class="table-view">
+        <summary>Table view</summary>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>PO</th><th>Format</th><th class="num">Value</th><th class="num">Days left</th><th>Band</th></tr></thead>
+            <tbody id="mx-table"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+    <p class="spec-note">Quadrant lines sit at the model's thresholds, not at the midpoint of today's data — urgency 65 is the actionable window, importance 30 is roughly ₹45K, the point at which a miss is material. Marks use the same three glyphs as every chip in the product, and area is proportional to value so a big PO is a big mark. Hover any mark for its numbers, or open the table view.</p>
+  </div>
+
+  <div class="dont-do">
+    <div class="dd" data-k="do">
+      <div class="dd-h">Do</div>
+      <p>Sort the default PO list by priority score descending. The first row on screen is always the next thing to do.</p>
+    </div>
+    <div class="dd" data-k="dont">
+      <div class="dd-h">Don't</div>
+      <p>Offer "sort by date added" as the default. It buries a ₹94K PO expiring tomorrow under yesterday's uploads.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 03 COLOUR ============================== -->
+<section id="color">
+  <div class="sec-head">
+    <span class="sec-num">03</span>
+    <h2>Colour</h2>
+    <p>Four hues exist in this product. Three are semantic and one is interactive. Everything else is a neutral. This is not minimalism for its own sake — it is what makes the red mean something when it finally appears.</p>
+  </div>
+
+  <h3>Neutrals — chosen, not defaulted</h3>
+  <p class="prose">The greys carry a slight cool bias toward the indigo accent, so the whole surface reads as one temperature. A pure neutral grey next to an indigo accent looks accidental; this one looks selected.</p>
+
+  <div class="swatch-grid">
+    <div class="sw"><div class="sw-chip" style="background:#F4F5F7"></div><div class="sw-body"><div class="sw-name">Canvas</div><div class="sw-val">#F4F5F7</div><div class="sw-use">Page plane behind cards</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#FFFFFF"></div><div class="sw-body"><div class="sw-name">Surface</div><div class="sw-val">#FFFFFF</div><div class="sw-use">Cards, rows, sheets</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#EDEFF3"></div><div class="sw-body"><div class="sw-name">Sunken</div><div class="sw-val">#EDEFF3</div><div class="sw-use">Wells, inputs, table zebra</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#E3E5EB"></div><div class="sw-body"><div class="sw-name">Hairline</div><div class="sw-val">#E3E5EB</div><div class="sw-use">1px separators</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#14161C"></div><div class="sw-body"><div class="sw-name">Ink</div><div class="sw-val">#14161C</div><div class="sw-use">Primary text, figures</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#565B6B"></div><div class="sw-body"><div class="sw-name">Ink 2</div><div class="sw-val">#565B6B</div><div class="sw-use">Body, secondary values</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#868C9C"></div><div class="sw-body"><div class="sw-name">Ink 3</div><div class="sw-val">#868C9C</div><div class="sw-use">Labels, metadata, axes</div></div></div>
+  </div>
+
+  <h3>The accent — stamp-pad indigo</h3>
+  <p class="prose">Indian trade paperwork is covered in blue rubber-stamp ink and blue ballpoint. The accent borrows that: a deep, slightly violet ink rather than a bright SaaS blue. It has exactly <strong>two</strong> jobs — <em>this is interactive</em>, and <em>this was entered by the machine and not yet confirmed</em>. It is never used for status, never for a chart series, never for emphasis.</p>
+
+  <div class="swatch-grid">
+    <div class="sw"><div class="sw-chip" style="background:#2438B8"></div><div class="sw-body"><div class="sw-name">Accent</div><div class="sw-val">#2438B8</div><div class="sw-use">Buttons, links, focus ring, provisional marks</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#EDEFFB"></div><div class="sw-body"><div class="sw-name">Accent wash</div><div class="sw-val">#EDEFFB</div><div class="sw-use">Provisional field background</div></div></div>
+  </div>
+
+  <h3>The severity ramp — three hues, and why not four</h3>
+  <p class="prose">The obvious design is a four-step ramp: red → orange → amber → green. It was built, measured and rejected. Orange and amber separate by <strong>ΔE 3.1</strong> under deuteranopia and only <strong>9.8</strong> for normal colour vision — below the 15 floor at which two colours are reliably distinguishable at all. Two of the four steps were doing no work.</p>
+  <p class="prose">Collapsing to three fixes it: the worst adjacent pair now measures <strong>ΔE 15.8</strong> (light) and <strong>16.4</strong> (dark) for normal vision, and all three clear 3:1 contrast against their surface. Fine-grained urgency inside a band is carried by the Life Rail's fill height instead of by a fourth hue — geometry, which never has a contrast problem.</p>
+
+  <div class="swatch-grid">
+    <div class="sw"><div class="sw-chip" style="background:#C7302F"></div><div class="sw-body"><div class="sw-name">Breach ■ mark</div><div class="sw-val">#C7302F · 5.40:1</div><div class="sw-use">Expired, unserviced, blocked, rejected</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#B4790B"></div><div class="sw-body"><div class="sw-name">Act now ▲ mark</div><div class="sw-val">#B4790B · 3.70:1</div><div class="sw-use">≤ 2 days, fill rate &lt; 90%, ageing &gt; 45d</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#1F8B52"></div><div class="sw-body"><div class="sw-name">On track ○ mark</div><div class="sw-val">#1F8B52 · 4.31:1</div><div class="sw-use">Healthy, confirmed, received, paid</div></div></div>
+  </div>
+
+  <h4>Two steps per hue — mark and ink</h4>
+  <p class="prose">The three hexes above are tuned as <strong>marks</strong>: rails, glyphs, meter fills, chart marks. They clear the 3:1 bar that marks need. They are <em>not</em> text colours — amber at 12px on its own wash measures 3.35:1, which fails. So each hue carries a second, darker <strong>ink</strong> step used only for type.</p>
+  <div class="swatch-grid">
+    <div class="sw"><div class="sw-chip" style="background:#C7302F"></div><div class="sw-body"><div class="sw-name">Breach ink</div><div class="sw-val">#C7302F · 4.70:1</div><div class="sw-use">Already clears on its wash — no darker step needed</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#8E5C06"></div><div class="sw-body"><div class="sw-name">Act now ink</div><div class="sw-val">#8E5C06 · 5.17:1</div><div class="sw-use">Chip labels, inline warnings</div></div></div>
+    <div class="sw"><div class="sw-chip" style="background:#1B7A48"></div><div class="sw-body"><div class="sw-name">On track ink</div><div class="sw-val">#1B7A48 · 5.35:1</div><div class="sw-use">Chip labels, positive deltas</div></div></div>
+  </div>
+  <p class="prose">Darkening the <em>mark</em> instead was tried and rejected: pushing amber to #966107 dropped its separation from red to ΔE 13.5, below the 15 floor at which two colours are reliably distinguishable. Amber has to stay light to stay distinct from red, so text gets its own step. In dark mode the split collapses — the light-on-dark steps already measure 5.6:1, 7.1:1 and 6.6:1 — and ink equals mark.</p>
+
+  <div class="callout">
+    <b>The measured limit, stated plainly.</b> Red against green measures a deuteranopic separation of <b>ΔE 5.0</b>, against a target of 8. No red/green status pair clears this — the reference palette this was checked against measures 4.1 on the same pair. It is a property of human vision, not of these hexes. That is precisely why <b>P3</b> exists: the glyph and the word carry the meaning, and the hue is a shortcut for the readers who can use it. Never ship a severity state that reads only as colour.
+  </div>
+
+  <h3>Where colour is allowed to fill</h3>
+  <p class="prose">Escalation is a ladder, and each rung costs more attention than the last. Only the top rung fills a whole row.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Rung</th><th>Treatment</th><th>Used by</th></tr></thead>
+      <tbody>
+        <tr><td>1 — Ink only</td><td>No colour. Type weight and position do the work.</td><td>All routine rows, all metadata, all format and channel labels</td></tr>
+        <tr><td>2 — Glyph + text</td><td>Coloured glyph and label; transparent background</td><td><b>On track</b>, <b>Settled</b></td></tr>
+        <tr><td>3 — Washed chip</td><td>Tinted chip with hairline border, row stays white</td><td><b>Act now</b></td></tr>
+        <tr><td>4 — Washed row</td><td>Entire row takes the wash and border</td><td><b>Breach</b> only</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="margin-top:var(--s3)">If more than roughly a fifth of visible rows are on rung 4, the interface has stopped communicating. That is a signal to the business, not a reason to soften the colour.</p>
+</section>
+
+<!-- ============================== 04 TYPE ============================== -->
+<section id="type">
+  <div class="sec-head">
+    <span class="sec-num">04</span>
+    <h2>Typography</h2>
+    <p>One family for humans, one for machines. The split is the whole system, and it does more for scannability here than any colour decision.</p>
+  </div>
+
+  <h3>Two faces, by who wrote the text</h3>
+  <div class="two-col">
+    <div>
+      <h4>Human sans — the system UI face</h4>
+      <p class="prose">SF Pro on Apple platforms, Segoe UI on Windows, Roboto on Android, via the system stack. This is a deliberate choice, not a fallback: the brief asks for an Apple feel, and SF Pro <em>is</em> that feel — it is optically sized, it has real tabular figures, and it costs nothing to load. A webfont here would be slower and less native on every platform that matters.</p>
+      <pre>--font-sans: -apple-system, BlinkMacSystemFont,
+  "SF Pro Text", system-ui, "Segoe UI",
+  Roboto, sans-serif;</pre>
+    </div>
+    <div>
+      <h4>Machine mono — every identifier</h4>
+      <p class="prose">PO numbers, EANs, internal codes, vendor codes, article codes, UTR references, e-way bill numbers, docket numbers, vehicle numbers, HSN codes. These are read digit-by-digit and compared against a document on someone's screen. Mono makes <code>8906005670069</code> and <code>8906005670096</code> visibly different lengths of the same shape — proportional type hides that.</p>
+      <pre>--font-mono: ui-monospace, "SF Mono",
+  SFMono-Regular, Menlo, "Cascadia Mono",
+  "Roboto Mono", monospace;</pre>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>The rule:</b> if a value would be typed into a search box to find one exact record, it is mono. If it would be read as a sentence, it is sans. SKU descriptions like <code>SEV PURI 170 g</code> are sans — they are read, not matched.
+  </div>
+
+  <h3>Scale</h3>
+  <div class="spec">
+    <span class="spec-cap">Type scale · nine steps, negative tracking above 17px</span>
+    <div class="type-row"><span class="type-meta">Display · 40/44 · −.03em · 600</span><span class="type-samp" style="font-size:40px;line-height:44px;letter-spacing:-.03em;font-weight:600">₹4.28L</span></div>
+    <div class="type-row"><span class="type-meta">Title 1 · 28/34 · −.022em · 600</span><span class="type-samp" style="font-size:28px;line-height:34px;letter-spacing:-.022em;font-weight:600">Purchase orders</span></div>
+    <div class="type-row"><span class="type-meta">Title 2 · 22/28 · −.018em · 600</span><span class="type-samp" style="font-size:22px;line-height:28px;letter-spacing:-.018em;font-weight:600">Awaiting GRN</span></div>
+    <div class="type-row"><span class="type-meta">Title 3 · 17/24 · −.012em · 600</span><span class="type-samp" style="font-size:17px;line-height:24px;letter-spacing:-.012em;font-weight:600">Ahmedabad DC — Moraiya</span></div>
+    <div class="type-row"><span class="type-meta">Body · 15/23 · −.004em · 400</span><span class="type-samp" style="font-size:15px;line-height:23px">Four lines mapped by EAN. One line needs review.</span></div>
+    <div class="type-row"><span class="type-meta">Callout · 14/21 · 400</span><span class="type-samp" style="font-size:14px;line-height:21px">Appointment booked for 14 Aug, slot 09:00.</span></div>
+    <div class="type-row"><span class="type-meta">Footnote · 13/18 · 400</span><span class="type-samp" style="font-size:13px;line-height:18px">Rate taken from BigBasket rate card.</span></div>
+    <div class="type-row"><span class="type-meta">Caption · 12/16 · 400</span><span class="type-samp" style="font-size:12px;line-height:16px;color:var(--ink-3)">Updated 4 minutes ago by Priya</span></div>
+    <div class="type-row"><span class="type-meta">Micro · 11/14 · +.09em · 600 · caps</span><span class="type-samp label">Fill rate</span></div>
+    <div class="type-row"><span class="type-meta">Mono · 12.5/18 · −.02em · 600</span><span class="type-samp mono" style="font-size:12.5px;font-weight:600">IRA42137152 · 8906005670069</span></div>
+  </div>
+
+  <h3>Figures</h3>
+  <p class="prose">Two rules, and they conflict on purpose. <strong>Columns get <code>tabular-nums</code></strong> so digits align vertically — every table cell, every axis tick, every quantity. <strong>Large standalone figures do not</strong> — at 27px and above, tabular figures give <code>121</code> the width of <code>000</code> and it reads loose. KPI values and hero numbers use the default proportional figures.</p>
+
+  <h4>Currency — Indian grouping, always</h4>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Context</th><th>Format</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>KPI tile, hero figure</td><td>Compact, 1 decimal</td><td><b>₹4.28L</b> · ₹1.2Cr · ₹93.6K</td></tr>
+        <tr><td>PO row value</td><td>Compact, 1 decimal</td><td><b>₹80.7K</b></td></tr>
+        <tr><td>Line item, invoice, table cell</td><td>Full, Indian grouping, 2 decimals</td><td class="mono">₹80,730.00</td></tr>
+        <tr><td>Rate</td><td>Full, 2 decimals</td><td class="mono">₹42.25</td></tr>
+        <tr><td>Quantity</td><td>Integer, grouped, unit suffixed</td><td class="mono">1,240 pcs</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="margin-top:var(--s3)">Never mix. A tile showing <code>₹4.28L</code> beside a tile showing <code>₹428,000</code> makes the reader do arithmetic to compare two numbers that are the same size.</p>
+</section>
+
+<!-- ============================== 05 FORM ============================== -->
+<section id="form">
+  <div class="sec-head">
+    <span class="sec-num">05</span>
+    <h2>Space &amp; form</h2>
+    <p>The quiet part. Consistency here is what makes a dense operations screen feel calm rather than cramped.</p>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3 style="margin-top:0">Spacing — 4pt base</h3>
+      <p class="prose">Eleven steps: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80. Nothing between them. Lay siblings out with flex or grid <code>gap</code>, never per-element margins — collapsed and doubled margins are the single most common source of drift in a dense UI.</p>
+      <h4>Density</h4>
+      <p class="prose">Row padding <code>12px 16px</code>. Card padding <code>16px</code>. Panel padding <code>24px</code>. Section rhythm <code>80px</code>. A comfortable/compact toggle changes row padding only — never type size, which would break the importance channel.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Radius</h3>
+      <div class="tbl-wrap" style="margin-top:var(--s3)">
+        <table>
+          <tbody>
+            <tr><td><b>6px</b></td><td>Controls — buttons, inputs, selects</td></tr>
+            <tr><td><b>10px</b></td><td>Cards, rows, tiles</td></tr>
+            <tr><td><b>14px</b></td><td>Panels, sheets, modals</td></tr>
+            <tr><td><b>999px</b></td><td>Chips, pills, meters, the Life Rail</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="prose" style="margin-top:var(--s3)">Radius encodes scale: the bigger the container, the softer the corner. A 10px radius on a 40px chip looks wrong for the same reason a 6px radius on a modal does.</p>
+    </div>
+  </div>
+
+  <h3>Elevation</h3>
+  <p class="prose">Four levels, and the first one is <em>no shadow at all</em>. Most surfaces are separated by a hairline, not a drop shadow — shadows are reserved for things that genuinely float above the page. Every shadow includes a <code>.5px</code> spread ring so edges stay crisp on dark backgrounds where a pure blur disappears.</p>
+  <div class="spec">
+    <span class="spec-cap">Elevation · 0 → 3</span>
+    <div style="display:flex;gap:var(--s5);flex-wrap:wrap">
+      <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-card);padding:var(--s4);min-width:132px"><div class="label">Level 0</div><div style="font-size:12.5px;color:var(--ink-2);margin-top:4px">Hairline. Rows, tiles, tables.</div></div>
+      <div style="background:var(--surface);border-radius:var(--r-card);padding:var(--s4);min-width:132px;box-shadow:var(--shadow-1)"><div class="label">Level 1</div><div style="font-size:12.5px;color:var(--ink-2);margin-top:4px">Row hover, raised card.</div></div>
+      <div style="background:var(--surface);border-radius:var(--r-card);padding:var(--s4);min-width:132px;box-shadow:var(--shadow-2)"><div class="label">Level 2</div><div style="font-size:12.5px;color:var(--ink-2);margin-top:4px">Sticky headers, drawers.</div></div>
+      <div style="background:var(--surface-raised);border-radius:var(--r-card);padding:var(--s4);min-width:132px;box-shadow:var(--shadow-3)"><div class="label">Level 3</div><div style="font-size:12.5px;color:var(--ink-2);margin-top:4px">Popovers, modals, tooltips.</div></div>
+    </div>
+  </div>
+
+  <h3>Motion</h3>
+  <p class="prose">One easing curve — <code>cubic-bezier(.32,.72,0,1)</code>, a fast-out settle that feels like the platform rather than like a web page. Three durations: <strong>120ms</strong> for state changes on something under the cursor, <strong>180ms</strong> for anything entering or leaving, <strong>260ms</strong> for a full sheet or drawer.</p>
+  <p class="prose">Motion is for orientation, never for delight. A row that changes band re-sorts with a position transition so the eye can follow it; nothing pulses, nothing bounces, and nothing animates on a dashboard that someone leaves open all day. All of it collapses to 1ms under <code>prefers-reduced-motion</code>.</p>
+</section>
+
+<!-- ============================== 06 COMPONENTS ============================== -->
+<section id="components">
+  <div class="sec-head">
+    <span class="sec-num">06</span>
+    <h2>Components</h2>
+    <p>The working library. Every specimen below is live markup at production size — what you see is the spec.</p>
+  </div>
+
+  <h3>KPI tile</h3>
+  <p class="prose">Contract: <strong>label</strong> (sentence case) · <strong>value</strong> (proportional figures, compact) · optional <strong>split</strong> showing Quick Commerce vs Modern Trade · optional <strong>delta</strong> against a named period. A tile only takes the breach wash when its own value is the alarm — never to decorate a group.</p>
+
+  <div class="spec">
+    <span class="spec-cap">KPI row · month to date, 12 Aug 2026</span>
+    <div class="kpis">
+      <div class="kpi">
+        <span class="kpi-l">PO value</span>
+        <span class="kpi-v">₹4.28<span class="u">L</span></span>
+        <div class="kpi-split"><span>QC <b>₹2.81L</b></span><span>MT <b>₹1.47L</b></span></div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-l">Fill rate</span>
+        <span class="kpi-v">93.4<span class="u">%</span></span>
+        <div class="kpi-split"><span>QC <b>91.2%</b></span><span>MT <b>96.8%</b></span></div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-l">Open POs</span>
+        <span class="kpi-v">38</span>
+        <div class="kpi-split"><span>QC <b>24</b></span><span>MT <b>14</b></span></div>
+      </div>
+      <div class="kpi" data-alarm="true">
+        <span class="kpi-l">Expired, unserviced</span>
+        <span class="kpi-v">3</span>
+        <div class="kpi-split"><span>₹1.12L at risk</span></div>
+      </div>
+      <div class="kpi">
+        <span class="kpi-l">Payment pending</span>
+        <span class="kpi-v">₹2.64<span class="u">L</span></span>
+        <div class="kpi-split"><span>Avg ageing <b>31d</b></span></div>
+      </div>
+    </div>
+    <p class="spec-note">Every tile carries the QC/MT split because the two channels behave differently enough that a blended number misleads — quick commerce runs a lower fill rate and a faster payment cycle, and averaging them hides both.</p>
+  </div>
+
+  <h3>PO row — the workhorse</h3>
+  <p class="prose">The single most-used component in the product. It carries the Life Rail, the identifier, the destination, the value at its importance weight, and the band chip. Nothing else. Format and channel are plain text — they are facts, not signals.</p>
+
+  <div class="spec">
+    <span class="spec-cap">PO list · sorted by priority score, descending</span>
+    <div class="po-list" id="po-list"></div>
+    <p class="spec-note">Read the value column alone, ignoring everything else: ₹46.5K, ₹80.7K, ₹31.2K, ₹14.0K, ₹52.2K… the Tier A and B figures are physically heavier. Now read the rails: they fill left-to-right down the page as the list descends by urgency. Two independent channels, no interference.</p>
+  </div>
+
+  <h3>Fill-rate meter</h3>
+  <p class="prose">Used at PO level and line level. The tick marks the 90% penalty threshold — the number that matters commercially — so the reader never has to compare against a remembered figure. Fill carries severity; the track is a neutral, so state reads across the whole bar.</p>
+
+  <div class="spec">
+    <span class="spec-cap">Fill rate · threshold tick at 90%</span>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s5)">
+      <div class="meter" data-band="track">
+        <div class="meter-top"><span style="color:var(--ink-2)">DM-PO-771204</span><span class="mv">97.2%</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:97.2%"></div><span class="meter-tick" style="left:90%"></span></div>
+      </div>
+      <div class="meter" data-band="act">
+        <div class="meter-top"><span style="color:var(--ink-2)">STR-HYP-40912</span><span class="mv">88.0%</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:88%"></div><span class="meter-tick" style="left:90%"></span></div>
+      </div>
+      <div class="meter" data-band="breach">
+        <div class="meter-top"><span style="color:var(--ink-2)">ZEP-KKT-88214</span><span class="mv">0.0%</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:1.5%"></div><span class="meter-tick" style="left:90%"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Lifecycle stepper</h3>
+  <p class="prose">The PO's journey, and the primary editing surface for the operations team. Each segment is a target: tapping one opens the sheet that records that stage. A stage that has blown its own SLA takes <strong>amber</strong> and shows the overrun; it goes <strong>red</strong> only when the PO itself is in breach. Stage colour and PO band must always agree — a row that reads "On track" beside a red stage is the interface contradicting itself.</p>
+
+  <div class="spec">
+    <span class="spec-cap">Lifecycle · BLK/2026/08/4471 · Blinkit · 2 days to expiry</span>
+    <div class="stepper">
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Received</span><span class="step-d">02 Aug</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Confirmed</span><span class="step-d">02 Aug</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Appointment</span><span class="step-d">13 Aug · 07:30</span></div>
+      <div class="step" data-state="now"><div class="step-bar"></div><span class="step-n">Invoiced</span><span class="step-d">Due today</span></div>
+      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Dispatched</span><span class="step-d">—</span></div>
+      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">GRN</span><span class="step-d">—</span></div>
+      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Payment</span><span class="step-d">—</span></div>
+    </div>
+  </div>
+
+  <div class="spec">
+    <span class="spec-cap">Lifecycle · RIL-490018474 · Reliance · payment overdue</span>
+    <div class="stepper">
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Received</span><span class="step-d">08 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Confirmed</span><span class="step-d">08 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Appointment</span><span class="step-d">12 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Invoiced</span><span class="step-d">14 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Dispatched</span><span class="step-d">15 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">GRN</span><span class="step-d">18 Jun</span></div>
+      <div class="step" data-state="over"><div class="step-bar"></div><span class="step-n">Payment</span><span class="step-d">59d ageing</span></div>
+    </div>
+  </div>
+
+  <h3>Alert card</h3>
+  <p class="prose">Four alert types, fixed, from the business rules. They are counts, not feeds — each row states how many and how much, and opens a filtered list. No alert is dismissible; they clear when the underlying condition clears.</p>
+
+  <div class="spec">
+    <span class="spec-cap">Alerts · always in this order, most costly first</span>
+    <div class="alerts">
+      <div class="alert" data-band="breach">
+        <span class="alert-ic"><i class="gl gl-square" style="color:var(--breach)"></i></span>
+        <div><div class="alert-t">Expired with no GRN</div><div class="alert-s">Unserviced. ₹1.12L written off unless a debit note is contested.</div></div>
+        <span class="alert-n">3</span>
+      </div>
+      <div class="alert">
+        <span class="alert-ic"><i class="gl gl-triangle" style="color:var(--act)"></i></span>
+        <div><div class="alert-t">Fill rate below 90%</div><div class="alert-s">Penalty exposure, mostly quick commerce.</div></div>
+        <span class="alert-n">7</span>
+      </div>
+      <div class="alert">
+        <span class="alert-ic"><i class="gl gl-triangle" style="color:var(--act)"></i></span>
+        <div><div class="alert-t">Payment ageing over 45 days</div><div class="alert-s">₹86,400 across 4 invoices. Oldest 59 days.</div></div>
+        <span class="alert-n">4</span>
+      </div>
+      <div class="alert">
+        <span class="alert-ic"><i class="gl gl-triangle" style="color:var(--act)"></i></span>
+        <div><div class="alert-t">Unresolved SKU lines</div><div class="alert-s">Cannot be invoiced until mapped. Blocks 2 POs.</div></div>
+        <span class="alert-n">2</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Controls</h3>
+  <div class="spec">
+    <span class="spec-cap">Buttons · one primary per view, at most</span>
+    <div class="chip-row">
+      <button class="btn" data-v="primary">Confirm &amp; commit</button>
+      <button class="btn">Book appointment</button>
+      <button class="btn" data-v="danger">Mark unserviced</button>
+      <button class="btn" data-v="quiet">Export CSV</button>
+    </div>
+    <p class="spec-note">The destructive variant is the only other place breach red appears on an interactive element, and it is reserved for actions that write a loss to the ledger.</p>
+  </div>
+
+  <div class="spec">
+    <span class="spec-cap">Metadata pills · never coloured, never a status</span>
+    <div class="chip-row">
+      <span class="pill">BigBasket</span>
+      <span class="pill">Quick Commerce</span>
+      <span class="pill">Gujarat</span>
+      <span class="pill">Ahmedabad DC — Moraiya</span>
+      <span class="pill mono">731629</span>
+    </div>
+    <p class="spec-note">Eight marketplaces, and not one of them gets a brand colour. Giving Blinkit a yellow chip and Zepto a purple one would put ten hues on screen and destroy the severity system in a single stroke.</p>
+  </div>
+</section>
+
+<!-- ============================== 07 SCREENS ============================== -->
+<section id="screens">
+  <div class="sec-head">
+    <span class="sec-num">07</span>
+    <h2>The three surfaces</h2>
+    <p>Three people use this product with three different questions, and each gets a surface tuned to their question. A role does not get a cut-down version of someone else's screen.</p>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Surface</th><th>Role</th><th>The question</th><th>Time on screen</th></tr></thead>
+      <tbody>
+        <tr><td><b>Command</b></td><td>Leadership</td><td>Is anything on fire, and what is it costing?</td><td>90 seconds, once or twice a day</td></tr>
+        <tr><td><b>Work</b></td><td>Operations</td><td>What do I do next, and how do I record that I did it?</td><td>All day</td></tr>
+        <tr><td><b>Governance</b></td><td>Manager / Admin</td><td>Is the data trustworthy, and are the masters current?</td><td>Weekly, plus on every alert</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Command — leadership</h3>
+  <p class="prose">Money first, then exceptions, then the matrix. No table of POs at all: if leadership needs to see an individual PO they follow an alert into Work. The whole surface fits one screen without scrolling, because a dashboard that scrolls is a dashboard whose second half is never read.</p>
+
+  <div class="screen">
+    <div class="screen-bar"><div class="screen-dots"><i></i><i></i><i></i></div><span class="screen-title">Command · Charliee PO Console</span></div>
+    <div class="screen-body">
+      <div class="screen-h">
+        <div><h4>August 2026</h4><p>Month to date · updated 4 minutes ago</p></div>
+        <div class="chip-row"><span class="pill">All formats</span><span class="pill">Both channels</span></div>
+      </div>
+      <div class="kpis" style="margin-bottom:var(--s4)">
+        <div class="kpi"><span class="kpi-l">PO value</span><span class="kpi-v">₹4.28<span class="u">L</span></span><div class="kpi-split"><span>QC <b>₹2.81L</b></span><span>MT <b>₹1.47L</b></span></div></div>
+        <div class="kpi"><span class="kpi-l">Fill rate</span><span class="kpi-v">93.4<span class="u">%</span></span><div class="kpi-split"><span class="kpi-d" data-dir="bad">−1.8 pts vs July</span></div></div>
+        <div class="kpi"><span class="kpi-l">Payment pending</span><span class="kpi-v">₹2.64<span class="u">L</span></span><div class="kpi-split"><span>Avg ageing <b>31d</b></span></div></div>
+        <div class="kpi" data-alarm="true"><span class="kpi-l">Expired, unserviced</span><span class="kpi-v">3</span><div class="kpi-split"><span>₹1.12L at risk</span></div></div>
+      </div>
+      <div class="alerts">
+        <div class="alert" data-band="breach">
+          <span class="alert-ic"><i class="gl gl-square" style="color:var(--breach)"></i></span>
+          <div><div class="alert-t">Expired with no GRN</div><div class="alert-s">Zepto ×2, Blinkit ×1 — all quick commerce, all Gujarat.</div></div>
+          <span class="alert-n">3</span>
+        </div>
+        <div class="alert">
+          <span class="alert-ic"><i class="gl gl-triangle" style="color:var(--act)"></i></span>
+          <div><div class="alert-t">Fill rate below 90%</div><div class="alert-s">Penalty exposure ≈ ₹18,400 this cycle.</div></div>
+          <span class="alert-n">7</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Work — operations</h3>
+  <p class="prose">A filter bar, then the priority-sorted list, then a detail sheet. The team lives here. Filters are a single row of chips and they persist per user — an executive who owns quick commerce should not re-select "Quick Commerce" every morning.</p>
+
+  <div class="screen">
+    <div class="screen-bar"><div class="screen-dots"><i></i><i></i><i></i></div><span class="screen-title">Work · Purchase orders</span></div>
+    <div class="screen-body">
+      <div class="screen-h">
+        <div><h4>38 open purchase orders</h4><p>Sorted by priority · 3 need action today</p></div>
+        <div class="chip-row"><button class="btn" data-v="primary">Upload PO</button></div>
+      </div>
+      <div class="filterbar">
+        <span class="fchip" data-on="1">All</span>
+        <span class="fchip">Breach 3</span>
+        <span class="fchip">Act now 9</span>
+        <span class="fchip">Quick Commerce</span>
+        <span class="fchip">Modern Trade</span>
+        <span class="fchip">Awaiting GRN</span>
+        <span class="fchip">Unresolved lines 2</span>
+      </div>
+      <div class="po-list" id="po-list-2"></div>
+    </div>
+  </div>
+
+  <h3>Governance — data health &amp; masters</h3>
+  <p class="prose">The surface that keeps the automation honest. Every issue here is a specific record with a specific fix, never a percentage score — "94% data quality" tells nobody what to do on a Tuesday morning.</p>
+
+  <div class="screen">
+    <div class="screen-bar"><div class="screen-dots"><i></i><i></i><i></i></div><span class="screen-title">Governance · Data health</span></div>
+    <div class="screen-body">
+      <div class="screen-h"><div><h4>Data health</h4><p>233 SKUs · 40 format mappings · 57 rate-card rows</p></div></div>
+      <div class="alerts">
+        <div class="alert" data-band="breach">
+          <span class="alert-ic"><i class="gl gl-square" style="color:var(--breach)"></i></span>
+          <div><div class="alert-t">Duplicate barcodes — 11 EANs across 22 SKUs</div><div class="alert-s">EAN→SKU is ambiguous for these. Two root causes: 9 are a ₹10 pack sharing a barcode with its 140/150 g sibling; 2 are legacy <code>***</code> duplicate records.</div></div>
+          <span class="alert-n">11</span>
+        </div>
+        <div class="alert">
+          <span class="alert-ic"><i class="gl gl-triangle" style="color:var(--act)"></i></span>
+          <div><div class="alert-t">Flipkart line has no EAN in master</div><div class="alert-s">Article <code class="mono">SAMG84DYKBC2NRU5</code> — "Peanut Laddu". Likely <b>101570</b> PEANUT LADDU 200 g. Confirm to write the mapping.</div></div>
+          <span class="alert-n">1</span>
+        </div>
+        <div class="alert">
+          <span class="alert-ic"><i class="gl gl-triangle" style="color:var(--act)"></i></span>
+          <div><div class="alert-t">Swiggy item code needs confirming</div><div class="alert-s">Item <code class="mono">13341</code> maps to <b>101113</b> SEV PURI 170 g, but Swiggy lists 180 g. Confirm the pack size before it invoices.</div></div>
+          <span class="alert-n">1</span>
+        </div>
+      </div>
+
+      <h4 style="margin-top:var(--s6)">Duplicate barcode resolution</h4>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>EAN</th><th>Candidates</th><th>Resolution</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">8906005672759</td>
+              <td><b>101537</b> HING JEERA CHANA 10/-<br><b>101496</b> HING JEERA CHANA 150 g</td>
+              <td><span class="chip" data-band="act"><i class="gl gl-triangle"></i>Pick the PO SKU</span></td>
+            </tr>
+            <tr>
+              <td class="mono">8906005670359</td>
+              <td><b>101062</b> BUTTER CHAKLI 100 g<br><b>101215</b> *** BUTTER CHAKLI 100 g</td>
+              <td><span class="chip" data-band="act"><i class="gl gl-triangle"></i>Retire the <code>***</code> record</span></td>
+            </tr>
+            <tr>
+              <td class="mono">8906005672834</td>
+              <td><b>101545</b> SALTED PEANUTS 10/-<br><b>101504</b> SALTED PEANUTS 140 g</td>
+              <td><span class="chip" data-band="track"><i class="gl gl-circle"></i>Resolved → 101504</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="prose" style="font-size:13.5px;margin-top:var(--s3)">The two causes need different fixes and the interface must not blur them. A shared barcode between a ₹10 pack and a 150 g pack is a real-world packaging fact — mark which one is the PO SKU per format. A <code>***</code> record is a data error — retire it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 08 AI & TRUST ============================== -->
+<section id="trust">
+  <div class="sec-head">
+    <span class="sec-num">08</span>
+    <h2>AI &amp; trust</h2>
+    <p>The model reads a PDF or an Excel file and fills in a form. The design problem is not extraction — it is making sure nobody ever confuses a guess with a fact.</p>
+  </div>
+
+  <h3>Three levels of certainty, three visual treatments</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>State</th><th>Treatment</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><b>Committed</b></td><td>Plain ink, no marking</td><td>A human confirmed it, or it came from a master table</td></tr>
+        <tr><td><b>Provisional</b></td><td>Indigo wash, dashed underline</td><td>The model extracted it. Editable, not yet trusted</td></tr>
+        <tr><td><b>Unresolved</b></td><td>Red wash, dashed underline, blocks commit</td><td>The model would have to guess. It refused, correctly</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="margin-top:var(--s3)">The markings vanish permanently on commit. A PO reviewed last week must not look less certain than one typed by hand — otherwise the team learns to distrust the automation and starts re-keying everything, which is the failure mode the product exists to prevent.</p>
+
+  <h3>The review sheet</h3>
+  <p class="prose">Shown once per uploaded PO, before anything is written to the database. Header fields on top, mapped lines below, and a commit button that stays disabled while any line is unresolved. The uploaded file sits alongside for comparison — nobody should have to open a second window to check a number.</p>
+
+  <div class="spec">
+    <span class="spec-cap">Review &amp; commit · IRA42137152.xlsx · detected BigBasket from "Innovative Retail Concepts"</span>
+    <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-card);padding:var(--s5)">
+
+      <div style="display:flex;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;align-items:flex-start;margin-bottom:var(--s5)">
+        <div>
+          <div class="mono" style="font-size:17px;font-weight:600;letter-spacing:-.02em"><span class="prov">IRA42137152</span></div>
+          <div style="font-size:13px;color:var(--ink-3);margin-top:4px">Logus Sales Corporation · vendor <span class="mono prov">731629</span></div>
+        </div>
+        <div class="chip-row"><span class="pill">BigBasket</span><span class="pill">Quick Commerce</span></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:var(--s4);margin-bottom:var(--s5)">
+        <div><div class="label">DC location</div><div style="font-size:13.5px;margin-top:3px"><span class="prov">Ahmedabad DC — Moraiya</span></div></div>
+        <div><div class="label">Region</div><div style="font-size:13.5px;margin-top:3px"><span class="prov">Gujarat</span></div></div>
+        <div><div class="label">PO date</div><div style="font-size:13.5px;margin-top:3px"><span class="prov mono">2026-08-05</span></div></div>
+        <div><div class="label">Expiry</div><div style="font-size:13.5px;margin-top:3px"><span class="prov mono">2026-08-20</span></div></div>
+      </div>
+
+      <div class="tbl-wrap" style="margin:0 0 var(--s4)">
+        <table>
+          <thead><tr><th>EAN</th><th>Mapped SKU</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Value</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">8906005670069</td><td><b>101558</b> PEANUT CHIKKI 100 g</td><td class="num">40</td><td class="num">29.25</td><td class="num">1,170.00</td></tr>
+            <tr><td class="mono">8906005670274</td><td><b>101561</b> MAMRA LADDU 100 g</td><td class="num">40</td><td class="num">29.25</td><td class="num">1,170.00</td></tr>
+            <tr><td class="mono">8906005671363</td><td><b>101113</b> SEV PURI 170 g</td><td class="num">100</td><td class="num">42.25</td><td class="num">4,225.00</td></tr>
+            <tr>
+              <td class="mono">8906005672759</td>
+              <td><span class="unresolved">Ambiguous barcode</span><div style="font-size:12px;color:var(--ink-2);margin-top:4px">Two SKUs share this EAN — <b>101537</b> HING JEERA CHANA 10/- or <b>101496</b> HING JEERA CHANA 150 g. Rate ₹39.00 matches 101496.</div></td>
+              <td class="num">40</td><td class="num">39.00</td><td class="num">1,560.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--s4);flex-wrap:wrap;padding-top:var(--s4);border-top:1px solid var(--hairline)">
+        <div style="font-size:13px;color:var(--ink-2)">4 lines · 220 pcs · <b style="color:var(--ink)">₹8,125.00</b> &nbsp;·&nbsp; <span style="color:var(--breach);font-weight:600">1 line needs resolution</span></div>
+        <div class="chip-row">
+          <button class="btn" data-v="quiet">Discard</button>
+          <button class="btn">Resolve line 4</button>
+          <button class="btn" data-v="primary" disabled style="opacity:.45;cursor:not-allowed">Commit 4 lines</button>
+        </div>
+      </div>
+    </div>
+    <p class="spec-note">This is a real collision from the seed data, not an invented example. The model was right to stop: the rate <em>suggests</em> 101496, but suggesting is not knowing, and a wrong mapping here silently corrupts the fill rate, the rate card and the invoice.</p>
+  </div>
+
+  <div class="dont-do">
+    <div class="dd" data-k="do">
+      <div class="dd-h">Do</div>
+      <p>Show the model's reasoning when it hesitates — "rate ₹39.00 matches 101496" — so the human decides in two seconds instead of twenty.</p>
+    </div>
+    <div class="dd" data-k="dont">
+      <div class="dd-h">Don't</div>
+      <p>Show a confidence percentage. "87% confident" is unactionable. Either the field is resolved or a person must choose.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 09 STATES ============================== -->
+<section id="states">
+  <div class="sec-head">
+    <span class="sec-num">09</span>
+    <h2>States</h2>
+    <p>The screens nobody designs and everybody sees. Each one names what happened and what to do about it.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="spec" style="margin:0">
+      <span class="spec-cap">Empty · first run</span>
+      <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-card);padding:var(--s7) var(--s5);text-align:center">
+        <div style="font-size:15.5px;font-weight:600;margin-bottom:4px">No purchase orders yet</div>
+        <div style="font-size:13px;color:var(--ink-2);max-width:34ch;margin:0 auto var(--s4)">Upload a PDF or Excel PO from any of the eight formats. Everything else fills itself in.</div>
+        <button class="btn" data-v="primary">Upload PO</button>
+      </div>
+    </div>
+    <div class="spec" style="margin:0">
+      <span class="spec-cap">Empty · filtered to nothing</span>
+      <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-card);padding:var(--s7) var(--s5);text-align:center">
+        <div style="font-size:15.5px;font-weight:600;margin-bottom:4px">Nothing in breach</div>
+        <div style="font-size:13px;color:var(--ink-2);max-width:34ch;margin:0 auto var(--s4)">No expired POs in Modern Trade this month. 9 POs need action in the next 5 days.</div>
+        <button class="btn">Show those instead</button>
+      </div>
+    </div>
+    <div class="spec" style="margin:0">
+      <span class="spec-cap">Working · extraction in flight</span>
+      <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-card);padding:var(--s5)">
+        <div style="font-size:13.5px;font-weight:600">Reading BLK-4471.pdf</div>
+        <div style="font-size:12.5px;color:var(--ink-2);margin:2px 0 var(--s3)">Detected Blinkit · matching 18 lines by EAN</div>
+        <div class="meter-track"><div class="meter-fill" style="width:62%;background:var(--accent)"></div></div>
+        <div style="font-size:11.5px;color:var(--ink-3);margin-top:6px">Usually 8–12 seconds. You can leave this page.</div>
+      </div>
+    </div>
+    <div class="spec" style="margin:0">
+      <span class="spec-cap">Error · extraction failed</span>
+      <div style="background:var(--breach-wash);border:1px solid var(--breach-line);border-radius:var(--r-card);padding:var(--s5)">
+        <div style="font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px"><i class="gl gl-square" style="color:var(--breach)"></i>Couldn't identify the format</div>
+        <div style="font-size:12.5px;color:var(--ink-2);margin:4px 0 var(--s3)">No issuer text matched the eight known formats. The file may be a scan, or a new marketplace.</div>
+        <div class="chip-row"><button class="btn">Pick format manually</button><button class="btn" data-v="quiet">Re-upload</button></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Status vocabulary</h3>
+  <p class="prose">Nine statuses, one per lifecycle stage plus two terminal exceptions. The set is closed: a new status requires a new stage in the business process, not a new label for an existing one.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Status</th><th>Set by</th><th>Band behaviour</th></tr></thead>
+      <tbody>
+        <tr><td><b>Received</b></td><td>Upload + commit</td><td>Scored on expiry</td></tr>
+        <tr><td><b>Confirmed</b></td><td>Ops</td><td>Scored on expiry</td></tr>
+        <tr><td><b>Appointment booked</b></td><td>Ops</td><td>Clears the +15 no-appointment gate</td></tr>
+        <tr><td><b>Invoiced</b></td><td>Ops · tax invoice no. + date</td><td>Starts payment ageing clock</td></tr>
+        <tr><td><b>Dispatched</b></td><td>Ops · e-way bill, LR, vehicle</td><td>Scored on expiry</td></tr>
+        <tr><td><b>Delivered / GRN</b></td><td>Ops · GRN no. + date</td><td>Fill rate computes; expiry stops mattering</td></tr>
+        <tr><td><b>Paid</b></td><td>Finance · UTR</td><td><b>Settled</b> — drops out of triage</td></tr>
+        <tr><td><b>Short-supplied</b></td><td>Computed · fill rate &lt; 90%</td><td><b>Act now</b> while open</td></tr>
+        <tr><td><b>Expired / unserviced</b></td><td>Computed · past expiry, no GRN</td><td><b>Breach</b>, permanently</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================== 10 ACCESSIBILITY ============================== -->
+<section id="access">
+  <div class="sec-head">
+    <span class="sec-num">10</span>
+    <h2>Accessibility</h2>
+    <p>Non-negotiables. These are checks, not aspirations — a component that fails one is not shippable.</p>
+  </div>
+
+  <div class="principles">
+    <div class="principle"><div class="pk">A1</div><div><h4>No state is colour-only</h4><p>Every severity mark carries a glyph and a word. Verified by viewing any screen in greyscale: if a state disappears, it is broken. This is the one rule with no exceptions anywhere in the product.</p></div></div>
+    <div class="principle"><div class="pk">A2</div><div><h4>Text clears 4.5:1, marks clear 3:1</h4><p>Body ink measures 18.1:1 on surface, secondary 6.8:1, accent 9.0:1. The severity <em>marks</em> measure 5.40:1, 3.70:1 and 4.31:1 — above the 3:1 mark bar. Severity <em>text</em> never uses those steps; the ink variants measure 4.70:1, 5.17:1 and 5.35:1 on their own backgrounds. Every step re-measured against the dark surface rather than flipped.</p></div></div>
+    <div class="principle"><div class="pk">A3</div><div><h4>Both themes are designed, neither is derived</h4><p>Dark is not an inversion. Severity hues lighten and de-saturate for the dark ground; washes become deep tints rather than pale ones; the accent moves from a deep ink to a light periwinkle so it stays the brightest interactive thing on screen.</p></div></div>
+    <div class="principle"><div class="pk">A4</div><div><h4>Every row is reachable and operable by keyboard</h4><p>PO rows are real buttons. Focus is a 2px accent ring at 2px offset, never a removed outline. Tab order follows priority order, which is also visual order.</p></div></div>
+    <div class="principle"><div class="pk">A5</div><div><h4>Charts ship a table</h4><p>The triage matrix has a table view one click away, carrying the same numbers. Tooltips are never the only route to a value.</p></div></div>
+    <div class="principle"><div class="pk">A6</div><div><h4>Motion is optional</h4><p>Everything collapses to 1ms under <code>prefers-reduced-motion</code>. Nothing in the product conveys meaning through movement alone.</p></div></div>
+  </div>
+</section>
+
+<!-- ============================== 11 TOKENS ============================== -->
+<section id="tokens">
+  <div class="sec-head">
+    <span class="sec-num">11</span>
+    <h2>Tokens</h2>
+    <p>The executable form of everything above. Ships as <code>design/tokens.css</code> and <code>design/tokens.json</code>; the scoring model ships as <code>design/priority.ts</code>. Build against roles, never raw hex — that is what lets both themes swap in one place.</p>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Role</th><th>Light</th><th>Dark</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">--canvas</td><td class="mono">#F4F5F7</td><td class="mono">#0B0C10</td><td>Page plane</td></tr>
+        <tr><td class="mono">--surface</td><td class="mono">#FFFFFF</td><td class="mono">#15171E</td><td>Cards, rows</td></tr>
+        <tr><td class="mono">--surface-sunken</td><td class="mono">#EDEFF3</td><td class="mono">#101218</td><td>Wells, inputs</td></tr>
+        <tr><td class="mono">--surface-raised</td><td class="mono">#FFFFFF</td><td class="mono">#1C1F28</td><td>Popovers, modals</td></tr>
+        <tr><td class="mono">--hairline</td><td class="mono">#E3E5EB</td><td class="mono">#262A34</td><td>Separators</td></tr>
+        <tr><td class="mono">--hairline-2</td><td class="mono">#D0D4DD</td><td class="mono">#333847</td><td>Control borders, rail track</td></tr>
+        <tr><td class="mono">--ink</td><td class="mono">#14161C</td><td class="mono">#F2F3F6</td><td>Primary text, figures</td></tr>
+        <tr><td class="mono">--ink-2</td><td class="mono">#565B6B</td><td class="mono">#A5AAB9</td><td>Body, secondary</td></tr>
+        <tr><td class="mono">--ink-3</td><td class="mono">#868C9C</td><td class="mono">#737989</td><td>Labels, metadata</td></tr>
+        <tr><td class="mono">--accent</td><td class="mono">#2438B8</td><td class="mono">#8A97F5</td><td>Interactive, provisional</td></tr>
+        <tr><td class="mono">--breach</td><td class="mono">#C7302F</td><td class="mono">#F4645C</td><td>Severity ■ — mark</td></tr>
+        <tr><td class="mono">--breach-ink</td><td class="mono">#C7302F</td><td class="mono">#F4645C</td><td>Severity ■ — text</td></tr>
+        <tr><td class="mono">--act</td><td class="mono">#B4790B</td><td class="mono">#E0A32A</td><td>Severity ▲ — mark</td></tr>
+        <tr><td class="mono">--act-ink</td><td class="mono">#8E5C06</td><td class="mono">#E0A32A</td><td>Severity ▲ — text</td></tr>
+        <tr><td class="mono">--clear</td><td class="mono">#1F8B52</td><td class="mono">#35B269</td><td>Severity ○ — mark</td></tr>
+        <tr><td class="mono">--clear-ink</td><td class="mono">#1B7A48</td><td class="mono">#35B269</td><td>Severity ○ — text</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Implementation order</h3>
+  <p class="prose">Build in this sequence — each step is usable on its own, and each one is the foundation of the next.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Step</th><th>Ship</th><th>Unlocks</th></tr></thead>
+      <tbody>
+        <tr><td><b>1</b></td><td>Tokens, type scale, Life Rail, band chips</td><td>Everything visual</td></tr>
+        <tr><td><b>2</b></td><td>Priority scorer + PO row + list with filters</td><td>The Work surface — the team can stop using the spreadsheet</td></tr>
+        <tr><td><b>3</b></td><td>Lifecycle stepper + stage sheets</td><td>Status updates, turnaround metrics</td></tr>
+        <tr><td><b>4</b></td><td>KPI tiles, alerts, triage matrix</td><td>The Command surface</td></tr>
+        <tr><td><b>5</b></td><td>Review sheet, provisional marking, unresolved blocking</td><td>AI ingestion can be switched on safely</td></tr>
+        <tr><td><b>6</b></td><td>Data health + masters admin</td><td>The Governance surface</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>The one thing to get right first.</b> The priority scorer. Every other decision in this document — the three hues, the type weights, the sort order, the shape of the row — exists to render its output. Build it, unit-test it against the seed POs, and the interface follows.
+  </div>
+</section>
+
+<footer>
+  <span>Dock — design language for the Charliee PO Console · Logus Sales Corporation</span>
+  <span>Palette validated against CVD, contrast and chroma gates · 12 Aug 2026</span>
+</footer>
+
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Today, and the eight seed POs (values computed from the real rate card) ----
+  var TODAY = new Date("2026-08-12T00:00:00Z");
+
+  // u = urgency score (expiry band + gates). override/why = categorical failures.
+  var POS = [
+    { po:"ZEP-KKT-88214",   fmt:"Zepto",            ch:"QC", dc:"Ahmedabad DC",          value:46502, start:"2026-07-27", exp:"2026-08-10", u:100, override:"breach", why:"2d over, no GRN" },
+    { po:"BLK/2026/08/4471",fmt:"Blinkit",          ch:"QC", dc:"Bhiwandi DC",           value:80730, start:"2026-08-02", exp:"2026-08-14", u:88 },
+    { po:"SWG-IM-33417",    fmt:"Swiggy Instamart", ch:"QC", dc:"Bommasandra DC",        value:31240, start:"2026-08-06", exp:"2026-08-16", u:85,  override:"act", why:"unresolved line" },
+    { po:"FKT-2026-0819",   fmt:"Flipkart",         ch:"QC", dc:"Malur DC",              value:14040, start:"2026-08-04", exp:"2026-08-15", u:85,  override:"act", why:"unresolved line" },
+    { po:"RIL-490018474",   fmt:"Reliance",         ch:"MT", dc:"Nagpur DC",             value:27540, start:"2026-07-25", exp:"2026-08-24", u:30,  override:"act", why:"59d ageing" },
+    { po:"DM-PO-771204",    fmt:"DMart",            ch:"MT", dc:"Kalyan DC",             value:93595, start:"2026-07-28", exp:"2026-08-22", u:40 },
+    { po:"STR-HYP-40912",   fmt:"Star Bazaar",      ch:"MT", dc:"Pune DC",               value:52180, start:"2026-07-30", exp:"2026-08-18", u:50 },
+    { po:"IRA42137152",     fmt:"BigBasket",        ch:"QC", dc:"Ahmedabad DC — Moraiya",value:8125,  start:"2026-08-05", exp:"2026-08-20", u:40 }
+  ];
+
+  var DAY = 86400000;
+  var BAND_RANK = { breach: 0, act: 1, track: 2, settled: 3 };
+  function days(a, b) { return Math.round((new Date(b + "T00:00:00Z") - a) / DAY); }
+
+  POS.forEach(function (p) {
+    var w = p.ch === "QC" ? 1.15 : 1.0;
+    p.i = Math.min(100, (100 * p.value / 150000) * w);        // continuous importance
+    p.priority = 0.65 * p.u + 0.35 * p.i;
+    p.band = p.override || (p.priority >= 70 ? "act" : "track");
+    p.daysLeft = days(TODAY, p.exp);
+    var span = (new Date(p.exp + "T00:00:00Z") - new Date(p.start + "T00:00:00Z")) / DAY;
+    var spent = (TODAY - new Date(p.start + "T00:00:00Z")) / DAY;
+    p.consumed = Math.max(0, Math.min(1, spent / span)) * 100;
+    p.tier = p.value >= 100000 ? "A" : p.value >= 25000 ? "B" : "C";
+  });
+  // band rank first, then score — an override always outranks a raw score
+  POS.sort(function (a, b) {
+    return BAND_RANK[a.band] - BAND_RANK[b.band] || b.priority - a.priority;
+  });
+
+  // ---- Formatting: Indian compaction ----
+  function inr(v) {
+    if (v >= 10000000) return "₹" + (v / 10000000).toFixed(2) + "Cr";
+    if (v >= 100000)   return "₹" + (v / 100000).toFixed(2) + "L";
+    if (v >= 1000)     return "₹" + (v / 1000).toFixed(1) + "K";
+    return "₹" + v;
+  }
+  function inrFull(v) { return "₹" + v.toLocaleString("en-IN"); }
+
+  var GLYPH = { breach: "gl-square", act: "gl-triangle", track: "gl-circle", settled: "gl-bar" };
+
+  // An override carries its reason into the label, so the row explains itself.
+  function bandWord(p) {
+    if (p.band === "settled") return "Settled";
+    var word = p.band === "breach" ? "Breach" : p.band === "act" ? "Act now" : "On track";
+    if (p.why) return word + " · " + p.why;
+    return word + " · " + (p.daysLeft < 0 ? Math.abs(p.daysLeft) + "d over" : p.daysLeft + "d left");
+  }
+
+  // ---- PO rows ----
+  function renderList(el) {
+    if (!el) return;
+    el.innerHTML = POS.map(function (p) {
+      return '<div class="po-row" data-band="' + p.band + '" tabindex="0" role="button">' +
+        '<div class="rail" data-band="' + p.band + '" style="--consumed:' + p.consumed.toFixed(0) + '%"></div>' +
+        '<div class="po-id"><span class="po-num">' + p.po + '</span>' +
+          '<span class="po-sub">' + p.fmt + ' · ' + p.dc + '</span></div>' +
+        '<div class="po-cell"><span class="po-k">Channel</span>' +
+          '<span class="po-val" style="font-size:13px;color:var(--ink-2)">' + (p.ch === "QC" ? "Quick Commerce" : "Modern Trade") + '</span></div>' +
+        '<div class="po-cell"><span class="po-k">Value</span>' +
+          '<span class="po-val" data-tier="' + p.tier + '">' + inr(p.value) + '</span></div>' +
+        '<div class="po-right"><span class="chip" data-band="' + p.band + '">' +
+          '<i class="gl ' + GLYPH[p.band] + '"></i>' + bandWord(p) + '</span></div>' +
+      '</div>';
+    }).join("");
+  }
+  renderList(document.getElementById("po-list"));
+  renderList(document.getElementById("po-list-2"));
+
+  // ---- Triage matrix ----
+  // Right/top margins leave room for a max-radius mark sitting on 100 —
+  // a mark centred on the axis maximum must not straddle the frame.
+  var W = 640, H = 380, M = { t: 34, r: 36, b: 46, l: 54 };
+  var pw = W - M.l - M.r, ph = H - M.t - M.b;
+  var X = function (v) { return M.l + (v / 100) * pw; };
+  var Y = function (v) { return M.t + ph - (v / 100) * ph; };
+
+  var HUE = { breach: "var(--breach)", act: "var(--act)", track: "var(--clear)" };
+
+  // Area-matched glyphs, so a square and a circle of the same value look the same size.
+  function mark(p, r) {
+    var cx = X(p.u), cy = Y(p.i), f = HUE[p.band];
+    var common = 'class="mk dot-ring" fill="' + f + '" ';
+    if (p.band === "breach") {
+      var s = r * 1.772;
+      return '<rect ' + common + 'x="' + (cx - s / 2) + '" y="' + (cy - s / 2) + '" width="' + s + '" height="' + s + '" rx="' + (s * 0.14) + '"/>';
+    }
+    if (p.band === "act") {
+      var a = r * 2.694, h = a * 0.866;
+      return '<polygon ' + common + 'points="' +
+        cx + ',' + (cy - h * 0.62) + ' ' +
+        (cx + a / 2) + ',' + (cy + h * 0.38) + ' ' +
+        (cx - a / 2) + ',' + (cy + h * 0.38) + '"/>';
+    }
+    return '<circle ' + common + 'cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>';
+  }
+
+  var gGrid = document.getElementById("mx-grid");
+  var gQuad = document.getElementById("mx-quad");
+  var gMarks = document.getElementById("mx-marks");
+  var gAxes = document.getElementById("mx-axes");
+
+  if (gGrid) {
+    var grid = "", axes = "", t;
+    for (t = 0; t <= 100; t += 20) {
+      grid += '<line class="grid-line" x1="' + M.l + '" y1="' + Y(t) + '" x2="' + (M.l + pw) + '" y2="' + Y(t) + '"/>';
+      grid += '<line class="grid-line" x1="' + X(t) + '" y1="' + M.t + '" x2="' + X(t) + '" y2="' + (M.t + ph) + '"/>';
+      axes += '<text class="ax-label" x="' + (M.l - 10) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + '</text>';
+      axes += '<text class="ax-label" x="' + X(t) + '" y="' + (M.t + ph + 18) + '" text-anchor="middle">' + t + '</text>';
+    }
+    gGrid.innerHTML = grid;
+
+    // Quadrant lines at the model's own thresholds, not at the data's midpoint.
+    // x = 65 (inside the actionable window); y = 30 (≈ ₹45K — a material miss)
+    gQuad.innerHTML =
+      '<line class="quad-line" x1="' + X(65) + '" y1="' + M.t + '" x2="' + X(65) + '" y2="' + (M.t + ph) + '"/>' +
+      '<line class="quad-line" x1="' + M.l + '" y1="' + Y(30) + '" x2="' + (M.l + pw) + '" y2="' + Y(30) + '"/>' +
+      '<text class="q-label" x="' + (M.l + pw - 6) + '" y="' + (M.t + 14) + '" text-anchor="end">Chase now</text>' +
+      '<text class="q-label" x="' + (M.l + 6) + '" y="' + (M.t + 14) + '">Protect</text>' +
+      '<text class="q-label" x="' + (M.l + pw - 6) + '" y="' + (M.t + ph - 8) + '" text-anchor="end">Clear fast</text>' +
+      '<text class="q-label" x="' + (M.l + 6) + '" y="' + (M.t + ph - 8) + '">Routine</text>';
+
+    axes +=
+      '<text class="ax-title" x="' + (M.l + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">Urgency →</text>' +
+      '<text class="ax-title" transform="translate(14,' + (M.t + ph / 2) + ') rotate(-90)" text-anchor="middle">Importance →</text>';
+    gAxes.innerHTML = axes;
+
+    gMarks.innerHTML = POS.map(function (p, idx) {
+      var r = Math.min(18, 5 + Math.sqrt(p.value / 1000) * 1.5);
+      return '<g data-idx="' + idx + '">' + mark(p, r) + '</g>';
+    }).join("");
+
+    // ---- Hover layer ----
+    var tip = document.getElementById("mx-tip");
+    var wrap = document.getElementById("matrix");
+
+    function showTip(p, evt) {
+      tip.innerHTML =
+        '<div class="tip-t">' + p.po + '</div>' +
+        '<div class="tip-s">' + p.fmt + ' · ' + p.dc + '</div>' +
+        '<div class="tip-r"><span>Value</span><b>' + inrFull(p.value) + '</b></div>' +
+        '<div class="tip-r"><span>Expires</span><b>' + (p.daysLeft < 0 ? Math.abs(p.daysLeft) + "d over" : p.daysLeft + "d left") + '</b></div>' +
+        '<div class="tip-r"><span>Priority</span><b>' + p.priority.toFixed(0) + '</b></div>';
+      var box = wrap.getBoundingClientRect();
+      var x = evt.clientX - box.left + 14;
+      var y = evt.clientY - box.top + 14;
+      if (x + 190 > box.width) x = box.width - 190;
+      tip.style.left = Math.max(0, x) + "px";
+      tip.style.top = y + "px";
+      tip.setAttribute("data-on", "1");
+    }
+
+    Array.prototype.forEach.call(gMarks.querySelectorAll("g"), function (g) {
+      var p = POS[+g.getAttribute("data-idx")];
+      g.addEventListener("mousemove", function (e) { showTip(p, e); });
+      g.addEventListener("mouseleave", function () { tip.removeAttribute("data-on"); });
+    });
+
+    // ---- Table view, same numbers ----
+    var tbody = document.getElementById("mx-table");
+    if (tbody) {
+      tbody.innerHTML = POS.map(function (p) {
+        return "<tr><td class='mono'>" + p.po + "</td><td>" + p.fmt + "</td>" +
+          "<td class='num'>" + inrFull(p.value) + "</td>" +
+          "<td class='num'>" + p.daysLeft + "</td>" +
+          "<td><span class='chip' data-band='" + p.band + "'><i class='gl " + GLYPH[p.band] + "'></i>" +
+          (p.band === "breach" ? "Breach" : p.band === "act" ? "Act now" : "On track") + "</span></td></tr>";
+      }).join("");
+    }
+  }
+
+  // ---- Filter chips are illustrative only; keep them keyboard-operable ----
+  Array.prototype.forEach.call(document.querySelectorAll(".fchip"), function (c) {
+    c.setAttribute("tabindex", "0");
+    c.addEventListener("click", function () {
+      var row = c.parentNode.querySelectorAll(".fchip");
+      Array.prototype.forEach.call(row, function (o) { o.removeAttribute("data-on"); });
+      c.setAttribute("data-on", "1");
+    });
+  });
+})();
+</script>

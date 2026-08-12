@@ -1,0 +1,275 @@
+/* ============================================================
+   DOCK — design tokens for the Charliee PO Console
+   Logus Sales Corporation
+
+   Build against ROLES, never raw hex. That is what lets both
+   themes swap in one place.
+
+   Three theme states are covered, and all three matter:
+     :root                                  → complete light palette
+     @media (prefers-color-scheme: dark)    → OS dark, guarded so an
+                                              explicit light choice wins
+     :root[data-theme="dark"]               → explicit dark toggle
+
+   A colour whose ONLY definition sits inside a media query or a
+   [data-theme] block will not apply in the un-stamped default state.
+   Never declare one there.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Neutrals. Cool bias toward the indigo accent. ---- */
+  --canvas:          #F4F5F7;   /* page plane behind cards          */
+  --surface:         #FFFFFF;   /* cards, rows, sheets              */
+  --surface-sunken:  #EDEFF3;   /* wells, inputs, specimen planes   */
+  --surface-raised:  #FFFFFF;   /* popovers, modals                 */
+  --hairline:        #E3E5EB;   /* 1px separators                   */
+  --hairline-2:      #D0D4DD;   /* control borders, rail track      */
+
+  --ink:             #14161C;   /* 18.08:1 on surface               */
+  --ink-2:           #565B6B;   /*  6.76:1                          */
+  --ink-3:           #868C9C;   /*  3.36:1 — labels/axes only       */
+
+  /* ---- Accent. Stamp-pad indigo.
+         Two jobs only: interactive, and machine-provisional. ---- */
+  --accent:          #2438B8;   /* 9.00:1 on surface                */
+  --accent-hover:    #1C2C96;
+  --accent-wash:     #EDEFFB;
+  --accent-line:     #C3CAF0;
+
+  /* ---- Severity. Exactly three hues in the whole product.
+         Two steps each:
+           MARK — rails, glyphs, meter fills, chart marks (>= 3:1)
+           INK  — text on the wash (>= 4.5:1 at 12px)
+         Never use a mark step as text.
+
+         Validated: worst adjacent normal-vision dE 15.8 (light),
+         16.4 (dark). Red vs green measures deutan dE 5.0 — no
+         red/green pair clears that, which is why every severity
+         mark ships with a glyph AND a word. ---- */
+  --breach:          #C7302F;   /* mark  5.40:1 on surface          */
+  --breach-ink:      #C7302F;   /* text  4.70:1 on --breach-wash    */
+  --breach-wash:     #FBECEC;
+  --breach-line:     #F0CFCE;
+
+  --act:             #B4790B;   /* mark  3.70:1 on surface          */
+  --act-ink:         #8E5C06;   /* text  5.17:1 on --act-wash       */
+  --act-wash:        #FCF3E2;
+  --act-line:        #EEDCB4;
+
+  --clear:           #1F8B52;   /* mark  4.31:1 on surface          */
+  --clear-ink:       #1B7A48;   /* text  5.35:1 on surface          */
+  --clear-wash:      #E8F5ED;
+  --clear-line:      #C4E3D1;
+
+  /* ---- Elevation. Level 0 is a hairline, not a shadow.
+         Every shadow carries a .5px ring so edges stay crisp. ---- */
+  --shadow-1: 0 1px 2px rgba(20,22,28,.05), 0 0 0 .5px rgba(20,22,28,.06);
+  --shadow-2: 0 4px 14px rgba(20,22,28,.07), 0 0 0 .5px rgba(20,22,28,.06);
+  --shadow-3: 0 14px 40px rgba(20,22,28,.12), 0 0 0 .5px rgba(20,22,28,.08);
+
+  /* ---- Type. System sans for humans, system mono for machines. ---- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui,
+               "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+               "Cascadia Mono", "Roboto Mono", monospace;
+
+  --t-display:  40px; --lh-display:  44px; --ls-display:  -.030em;
+  --t-title1:   28px; --lh-title1:   34px; --ls-title1:   -.022em;
+  --t-title2:   22px; --lh-title2:   28px; --ls-title2:   -.018em;
+  --t-title3:   17px; --lh-title3:   24px; --ls-title3:   -.012em;
+  --t-body:     15px; --lh-body:     23px; --ls-body:     -.004em;
+  --t-callout:  14px; --lh-callout:  21px;
+  --t-footnote: 13px; --lh-footnote: 18px;
+  --t-caption:  12px; --lh-caption:  16px;
+  --t-micro:    11px; --lh-micro:    14px; --ls-micro:     .090em;
+
+  /* ---- Space. 4pt base, eleven steps, nothing between them. ---- */
+  --s1:  4px;  --s2:  8px;  --s3: 12px; --s4: 16px;
+  --s5: 20px;  --s6: 24px;  --s7: 32px; --s8: 40px;
+  --s9: 48px;  --s10:64px;  --s11:80px;
+
+  /* ---- Form. Radius encodes scale. ---- */
+  --r-control: 6px;    /* buttons, inputs, selects        */
+  --r-card:   10px;    /* cards, rows, tiles              */
+  --r-panel:  14px;    /* panels, sheets, modals          */
+  --r-pill:  999px;    /* chips, meters, the Life Rail    */
+
+  /* ---- Motion. One curve, three durations. ---- */
+  --ease:   cubic-bezier(.32,.72,0,1);
+  --t-fast: 120ms;   /* state change under the cursor  */
+  --t-base: 180ms;   /* entering / leaving             */
+  --t-slow: 260ms;   /* sheets and drawers             */
+}
+
+/* OS dark. Guarded so an explicit light stamp beats a dark OS. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --canvas:          #0B0C10;
+    --surface:         #15171E;
+    --surface-sunken:  #101218;
+    --surface-raised:  #1C1F28;
+    --hairline:        #262A34;
+    --hairline-2:      #333847;
+
+    --ink:             #F2F3F6;   /* 16.13:1 on surface */
+    --ink-2:           #A5AAB9;   /*  7.71:1            */
+    --ink-3:           #737989;   /*  4.11:1            */
+
+    --accent:          #8A97F5;   /*  6.67:1            */
+    --accent-hover:    #A3ADF8;
+    --accent-wash:     #1A1E38;
+    --accent-line:     #343B66;
+
+    /* Dark steps clear 4.5:1 as text already, so ink == mark. */
+    --breach:          #F4645C;   /*  5.82:1            */
+    --breach-ink:      #F4645C;
+    --breach-wash:     #2A1618;
+    --breach-line:     #4A2427;
+
+    --act:             #E0A32A;   /*  8.05:1            */
+    --act-ink:         #E0A32A;
+    --act-wash:        #2A2110;
+    --act-line:        #4A3A16;
+
+    --clear:           #35B269;   /*  6.58:1            */
+    --clear-ink:       #35B269;
+    --clear-wash:      #10241A;
+    --clear-line:      #1E4430;
+
+    --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 .5px rgba(255,255,255,.07);
+    --shadow-2: 0 4px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
+    --shadow-3: 0 14px 40px rgba(0,0,0,.60), 0 0 0 .5px rgba(255,255,255,.09);
+  }
+}
+
+/* Explicit dark toggle. Must win over a light OS, so it is declared
+   again rather than relying on the media query above. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas:          #0B0C10;
+  --surface:         #15171E;
+  --surface-sunken:  #101218;
+  --surface-raised:  #1C1F28;
+  --hairline:        #262A34;
+  --hairline-2:      #333847;
+
+  --ink:             #F2F3F6;
+  --ink-2:           #A5AAB9;
+  --ink-3:           #737989;
+
+  --accent:          #8A97F5;
+  --accent-hover:    #A3ADF8;
+  --accent-wash:     #1A1E38;
+  --accent-line:     #343B66;
+
+  --breach:          #F4645C;
+  --breach-ink:      #F4645C;
+  --breach-wash:     #2A1618;
+  --breach-line:     #4A2427;
+
+  --act:             #E0A32A;
+  --act-ink:         #E0A32A;
+  --act-wash:        #2A2110;
+  --act-line:        #4A3A16;
+
+  --clear:           #35B269;
+  --clear-ink:       #35B269;
+  --clear-wash:      #10241A;
+  --clear-line:      #1E4430;
+
+  --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 .5px rgba(255,255,255,.07);
+  --shadow-2: 0 4px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
+  --shadow-3: 0 14px 40px rgba(0,0,0,.60), 0 0 0 .5px rgba(255,255,255,.09);
+}
+
+/* ============================================================
+   Base — the page must paint its own ground.
+   ============================================================ */
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Every identifier is mono: PO numbers, EANs, internal codes, vendor
+   codes, article codes, UTRs, e-way bills, dockets, vehicle numbers, HSN. */
+.mono, code, kbd, samp {
+  font-family: var(--font-mono);
+  font-size: .92em;
+  letter-spacing: -.01em;
+}
+
+/* Columns of digits align; large standalone figures do not use
+   tabular-nums (it makes 121 look loose at display sizes). */
+.num, td.num, th.num, .tabular {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
+
+/* ============================================================
+   The Life Rail — the signature component.
+   Track = the PO's whole life. Fill = how much has been spent.
+   Set --consumed from (today - po_date) / (po_expiry - po_date).
+   ============================================================ */
+
+.rail {
+  width: 3px;
+  min-height: 34px;
+  flex: none;
+  align-self: stretch;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--hairline-2);
+}
+.rail::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--consumed, 50%);
+  border-radius: var(--r-pill);
+  background: var(--rail-hue, var(--ink-3));
+}
+.rail[data-band="breach"]  { --rail-hue: var(--breach); }
+.rail[data-band="act"]     { --rail-hue: var(--act); }
+.rail[data-band="track"]   { --rail-hue: var(--clear); }
+.rail[data-band="settled"] { --rail-hue: var(--ink-3); }
+
+/* ============================================================
+   Severity glyphs — the load-bearing channel.
+   Colour never carries meaning alone.
+   ============================================================ */
+
+.gl { width: 9px; height: 9px; display: inline-block; background: currentColor; }
+.gl-square   { border-radius: 1.5px; }                       /* breach   */
+.gl-triangle { background: none; width: 0; height: 0;        /* act now  */
+               border-left: 5px solid transparent;
+               border-right: 5px solid transparent;
+               border-bottom: 9px solid currentColor; }
+.gl-circle   { background: none; border-radius: 50%;         /* on track */
+               border: 2px solid currentColor; }
+.gl-bar      { height: 2.5px; border-radius: 2px; margin-bottom: 1px; } /* settled */
