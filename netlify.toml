@@ -1,0 +1,23 @@
+[build]
+  # Wraps docs/design-language.html into a complete document in site/.
+  # No dependencies, no framework — plain Node, runs in about a second.
+  command  = "node scripts/build-site.mjs"
+  publish  = "site"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The page is entirely self-contained: no CDN scripts, no webfonts, no remote
+# images. Everything below just says so, so the browser enforces it.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    X-Content-Type-Options  = "nosniff"
+    Referrer-Policy         = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    # Single-file site — always revalidate so a redeploy is visible immediately.
+    Cache-Control = "public, max-age=0, must-revalidate"

@@ -21,6 +21,54 @@ built yet.
 | [`design/tokens.css`](design/tokens.css) | CSS custom properties, both themes, plus the Life Rail and severity glyphs |
 | [`design/tokens.json`](design/tokens.json) | The same tokens for tooling, with measured contrast values and validation results |
 | [`design/priority.ts`](design/priority.ts) | The priority model — urgency, importance, overrides, sorting, and money formatting |
+| [`scripts/build-site.mjs`](scripts/build-site.mjs) | Wraps the reference page into a deployable document |
+| [`netlify.toml`](netlify.toml) | Netlify build config |
+
+---
+
+## Preview it
+
+```bash
+npm run serve      # builds, then serves on http://localhost:4321
+npm run build      # just build → site/index.html
+```
+
+No dependencies are needed for either — both are plain Node.
+
+### Why there is a build step
+
+`docs/design-language.html` is authored as a **fragment**: it opens with
+`<title>` and `<style>` and has no `<!doctype>`, `<html>`, `<head>` or `<body>`,
+because the Artifact host injects those at publish time. A static host does not
+— served raw it would have no charset (the `₹` and `—` glyphs mangle) and no
+viewport meta (it would not be responsive on a phone).
+
+`scripts/build-site.mjs` wraps the fragment into a complete document and adds a
+theme control, so light and dark can both be checked from the page itself. One
+source of truth: edit the fragment, re-run the build.
+
+## Deploy to Netlify
+
+The output is a **single self-contained HTML file** — no CDN scripts, no
+webfonts, no remote images, no API calls. It works on any static host.
+
+**Drag and drop** — fastest, no account setup:
+run `npm run build`, then drag the `site/` folder onto
+[app.netlify.com/drop](https://app.netlify.com/drop).
+
+**From the CLI:**
+
+```bash
+npm run build
+npx netlify-cli deploy --dir=site --prod
+```
+
+**Connected to this repo** — Netlify reads [`netlify.toml`](netlify.toml) and
+needs no manual configuration. Build command `node scripts/build-site.mjs`,
+publish directory `site`.
+
+`site/` is gitignored: it is build output, so Netlify regenerates it on
+each deploy.
 
 ## The short version
 
