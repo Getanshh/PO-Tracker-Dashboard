@@ -21,14 +21,19 @@ export function barChart(items, { valueFmt = qtyFmt, max, height = 22, emptyText
   if (!items.length) return `<div class="chart-empty">${esc(emptyText)}</div>`;
   const top = max ?? Math.max(...items.map((i) => i.value), 1);
 
+  // Share of the total, shown beside the value the way the reference does.
+  const grand = items.reduce((s, i) => s + i.value, 0);
+
   return `<div class="hbars">${items
     .map((i) => {
       const pct = top ? (i.value / top) * 100 : 0;
+      const share = grand ? (i.value / grand) * 100 : 0;
       return `<div class="hbar" ${i.filter ? `data-chart-filter='${esc(JSON.stringify(i.filter))}' role="button" tabindex="0"` : ''}
                 title="${esc(i.label)}: ${esc(valueFmt(i.value))}">
-        <span class="hbar-l">${esc(i.label)}</span>
+        <span class="hbar-l"><i class="dot"></i>${esc(i.label)}</span>
         <span class="hbar-track"><span class="hbar-fill" style="width:${pct.toFixed(1)}%"></span></span>
         <span class="hbar-v">${esc(valueFmt(i.value))}</span>
+        <span class="hbar-p">${share >= 10 ? share.toFixed(0) : share.toFixed(1)}%</span>
       </div>`;
     })
     .join('')}</div>`;

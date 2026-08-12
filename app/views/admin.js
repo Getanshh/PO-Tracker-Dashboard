@@ -98,7 +98,7 @@ export function entityForm(org, type, rec = {}) {
 
   return `
   <div class="drawer-head">
-    <div><div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">
+    <div><div class="drawer-title">
       ${rec.id ? 'Edit' : 'Add'} ${esc(def.label.toLowerCase())}</div>
       <div class="drawer-sub">${esc(def.hint)}</div></div>
     <button class="btn" data-close-drawer>Cancel</button>

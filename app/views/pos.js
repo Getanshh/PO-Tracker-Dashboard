@@ -27,8 +27,6 @@ export function toolbar(f, org, count, total) {
   return `
   <div class="toolbar">
     <div class="toolbar-main">
-      <input class="search" id="po-search" type="search" placeholder="Search PO, platform, DC, invoice, vehicle…"
-        value="${esc(f.q ?? '')}" aria-label="Search">
       <button class="btn" id="open-filters">
         Filters${chips.length ? ` <span class="btn-badge">${chips.length}</span>` : ''}
       </button>
@@ -178,7 +176,6 @@ export function poDetailView(r, org, activity) {
     <div class="detail-head">
       <div>
         <button class="btn btn-sm" data-v="quiet" id="back-to-pos">← Purchase orders</button>
-        <h1 class="detail-title">${esc(po.poNumber)}</h1>
         <div class="detail-sub">${esc(r.formatName)} · ${esc(r.platformName)} · ${esc(po.dcLocation)}</div>
         <div class="chip-row" style="margin-top:var(--s3)">
           <span class="chip" data-band="${p.band}">${glyph(p.band)}${esc(M.bandLabel(p))}</span>

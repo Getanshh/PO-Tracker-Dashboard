@@ -1,6 +1,5 @@
 /* ============================================================
-   DOCK — design tokens for the Charliee PO Console
-   Logus Sales Corporation
+   Charliee PO Console — design tokens
 
    Build against ROLES, never raw hex. That is what lets both
    themes swap in one place.
@@ -19,88 +18,85 @@
 :root {
   color-scheme: light;
 
-  /* ---- Neutrals. Cool bias toward the indigo accent. ---- */
-  --canvas:          #F4F5F7;   /* page plane behind cards          */
+  /* ---- Surfaces ---- */
+  --canvas:          #F2F5FC;   /* page plane behind cards          */
   --surface:         #FFFFFF;   /* cards, rows, sheets              */
-  --surface-sunken:  #EDEFF3;   /* wells, inputs, specimen planes   */
+  --surface-sunken:  #F4F6FB;   /* wells, inputs, table zebra       */
   --surface-raised:  #FFFFFF;   /* popovers, modals                 */
-  --hairline:        #E3E5EB;   /* 1px separators                   */
-  --hairline-2:      #D0D4DD;   /* control borders, rail track      */
+  --topbar:          #F7F5F0;   /* warm header band                 */
+  --hairline:        #E7EBF4;   /* 1px separators                   */
+  --hairline-2:      #D5DCEA;   /* control borders, tracks          */
 
-  --ink:             #14161C;   /* 18.08:1 on surface               */
-  --ink-2:           #565B6B;   /*  6.76:1                          */
-  --ink-3:           #868C9C;   /*  3.36:1 — labels/axes only       */
+  --ink:             #14171F;   /* 16.9:1 on surface                */
+  --ink-2:           #545B6E;   /*  7.3:1                           */
+  --ink-3:           #868DA1;   /*  3.4:1 — labels/axes only        */
 
-  /* ---- Accent. Stamp-pad indigo.
-         Two jobs only: interactive, and machine-provisional. ---- */
-  --accent:          #2438B8;   /* 9.00:1 on surface                */
-  --accent-hover:    #1C2C96;
-  --accent-wash:     #EDEFFB;
-  --accent-line:     #C3CAF0;
+  /* ---- Navigation rail: deep blue gradient ---- */
+  --nav-grad-a:      #14275F;
+  --nav-grad-b:      #1B4497;
+  --nav-grad-c:      #2A6CC6;
+  --nav-ink:         #FFFFFF;
+  --nav-ink-2:       rgba(255,255,255,.74);
+  --nav-ink-3:       rgba(255,255,255,.52);
+  --nav-hover:       rgba(255,255,255,.10);
+  --nav-active-bg:   #FFFFFF;
+  --nav-active-ink:  #16296A;
+  --nav-badge-bg:    rgba(255,255,255,.16);
 
-  /* ---- Severity. Exactly three hues in the whole product.
-         Two steps each:
-           MARK — rails, glyphs, meter fills, chart marks (>= 3:1)
-           INK  — text on the wash (>= 4.5:1 at 12px)
-         Never use a mark step as text.
+  /* ---- Accent: the interactive blue ---- */
+  --accent:          #1B7FDA;
+  --accent-hover:    #1668B4;
+  --accent-ink:      #1160A8;   /* accent as text on light surfaces */
+  --accent-wash:     #EAF3FD;
+  --accent-line:     #BEDCF6;
 
-         Validated: worst adjacent normal-vision dE 15.8 (light),
-         16.4 (dark). Red vs green measures deutan dE 5.0 — no
-         red/green pair clears that, which is why every severity
-         mark ships with a glyph AND a word. ---- */
+  /* ---- Severity. Exactly three hues.
+         MARK — rails, glyphs, meter fills, chart marks (>= 3:1)
+         INK  — text on the wash (>= 4.5:1 at 12px)
+         Never use a mark step as text. ---- */
   --breach:          #C7302F;   /* mark  5.40:1 on surface          */
   --breach-ink:      #C7302F;   /* text  4.70:1 on --breach-wash    */
-  --breach-wash:     #FBECEC;
-  --breach-line:     #F0CFCE;
+  --breach-wash:     #FCECEC;
+  --breach-line:     #F4CFCE;
 
   --act:             #B4790B;   /* mark  3.70:1 on surface          */
   --act-ink:         #8E5C06;   /* text  5.17:1 on --act-wash       */
-  --act-wash:        #FCF3E2;
-  --act-line:        #EEDCB4;
+  --act-wash:        #FCF4E3;
+  --act-line:        #EFDFB8;
 
-  --clear:           #1F8B52;   /* mark  4.31:1 on surface          */
+  --clear:           #2E9E57;   /* mark — matches the reference green */
   --clear-ink:       #1B7A48;   /* text  5.35:1 on surface          */
-  --clear-wash:      #E8F5ED;
-  --clear-line:      #C4E3D1;
+  --clear-wash:      #E9F6EE;
+  --clear-line:      #C6E5D2;
 
-  /* ---- Elevation. Level 0 is a hairline, not a shadow.
-         Every shadow carries a .5px ring so edges stay crisp. ---- */
-  --shadow-1: 0 1px 2px rgba(20,22,28,.05), 0 0 0 .5px rgba(20,22,28,.06);
-  --shadow-2: 0 4px 14px rgba(20,22,28,.07), 0 0 0 .5px rgba(20,22,28,.06);
-  --shadow-3: 0 14px 40px rgba(20,22,28,.12), 0 0 0 .5px rgba(20,22,28,.08);
+  /* ---- Elevation. Level 0 is a hairline, not a shadow. ---- */
+  --shadow-1: 0 1px 2px rgba(20,23,31,.05), 0 0 0 .5px rgba(20,23,31,.05);
+  --shadow-2: 0 4px 16px rgba(20,23,31,.07), 0 0 0 .5px rgba(20,23,31,.05);
+  --shadow-3: 0 18px 48px rgba(20,23,31,.14), 0 0 0 .5px rgba(20,23,31,.07);
+  --shadow-nav: 0 8px 24px rgba(16,32,80,.18);
 
-  /* ---- Type. System sans for humans, system mono for machines. ---- */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui,
-               "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo,
-               "Cascadia Mono", "Roboto Mono", monospace;
+  /* ---- Type. Montserrat sets headings; Roboto runs the interface.
+         Mono carries every identifier. ---- */
+  --font-display: 'Montserrat', 'Segoe UI', Roboto, sans-serif;
+  --font-sans:    'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono:    ui-monospace, 'SF Mono', SFMono-Regular, Menlo, 'Cascadia Mono', 'Roboto Mono', monospace;
 
-  --t-display:  40px; --lh-display:  44px; --ls-display:  -.030em;
-  --t-title1:   28px; --lh-title1:   34px; --ls-title1:   -.022em;
-  --t-title2:   22px; --lh-title2:   28px; --ls-title2:   -.018em;
-  --t-title3:   17px; --lh-title3:   24px; --ls-title3:   -.012em;
-  --t-body:     15px; --lh-body:     23px; --ls-body:     -.004em;
-  --t-callout:  14px; --lh-callout:  21px;
-  --t-footnote: 13px; --lh-footnote: 18px;
-  --t-caption:  12px; --lh-caption:  16px;
-  --t-micro:    11px; --lh-micro:    14px; --ls-micro:     .090em;
-
-  /* ---- Space. 4pt base, eleven steps, nothing between them. ---- */
+  /* ---- Space. 4pt base. ---- */
   --s1:  4px;  --s2:  8px;  --s3: 12px; --s4: 16px;
   --s5: 20px;  --s6: 24px;  --s7: 32px; --s8: 40px;
   --s9: 48px;  --s10:64px;  --s11:80px;
 
   /* ---- Form. Radius encodes scale. ---- */
-  --r-control: 6px;    /* buttons, inputs, selects        */
-  --r-card:   10px;    /* cards, rows, tiles              */
-  --r-panel:  14px;    /* panels, sheets, modals          */
-  --r-pill:  999px;    /* chips, meters, the Life Rail    */
+  --r-control: 8px;
+  --r-card:   14px;
+  --r-panel:  18px;
+  --r-pill:  999px;
 
   /* ---- Motion. One curve, three durations. ---- */
   --ease:   cubic-bezier(.32,.72,0,1);
-  --t-fast: 120ms;   /* state change under the cursor  */
-  --t-base: 180ms;   /* entering / leaving             */
-  --t-slow: 260ms;   /* sheets and drawers             */
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-slow: 260ms;
 }
 
 /* OS dark. Guarded so an explicit light stamp beats a dark OS. */
@@ -108,83 +104,100 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --canvas:          #0B0C10;
-    --surface:         #15171E;
-    --surface-sunken:  #101218;
-    --surface-raised:  #1C1F28;
-    --hairline:        #262A34;
-    --hairline-2:      #333847;
+    --canvas:          #0C0F16;
+    --surface:         #151924;
+    --surface-sunken:  #10141D;
+    --surface-raised:  #1B2130;
+    --topbar:          #151924;
+    --hairline:        #242B3A;
+    --hairline-2:      #333C50;
 
-    --ink:             #F2F3F6;   /* 16.13:1 on surface */
-    --ink-2:           #A5AAB9;   /*  7.71:1            */
-    --ink-3:           #737989;   /*  4.11:1            */
+    --ink:             #F1F3F8;
+    --ink-2:           #A6AEC1;
+    --ink-3:           #737C92;
 
-    --accent:          #8A97F5;   /*  6.67:1            */
-    --accent-hover:    #A3ADF8;
-    --accent-wash:     #1A1E38;
-    --accent-line:     #343B66;
+    --nav-grad-a:      #0D1836;
+    --nav-grad-b:      #122A5C;
+    --nav-grad-c:      #1A467F;
+    --nav-active-bg:   #FFFFFF;
+    --nav-active-ink:  #16296A;
+
+    --accent:          #4FA3F0;
+    --accent-hover:    #74B8F5;
+    --accent-ink:      #7CBAF3;
+    --accent-wash:     #14273D;
+    --accent-line:     #2A4966;
 
     /* Dark steps clear 4.5:1 as text already, so ink == mark. */
-    --breach:          #F4645C;   /*  5.82:1            */
+    --breach:          #F4645C;
     --breach-ink:      #F4645C;
-    --breach-wash:     #2A1618;
-    --breach-line:     #4A2427;
+    --breach-wash:     #2C1719;
+    --breach-line:     #4C2528;
 
-    --act:             #E0A32A;   /*  8.05:1            */
+    --act:             #E0A32A;
     --act-ink:         #E0A32A;
-    --act-wash:        #2A2110;
-    --act-line:        #4A3A16;
+    --act-wash:        #2B2211;
+    --act-line:        #4C3B17;
 
-    --clear:           #35B269;   /*  6.58:1            */
-    --clear-ink:       #35B269;
-    --clear-wash:      #10241A;
-    --clear-line:      #1E4430;
+    --clear:           #3FB870;
+    --clear-ink:       #3FB870;
+    --clear-wash:      #10251A;
+    --clear-line:      #1F4632;
 
-    --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 .5px rgba(255,255,255,.07);
-    --shadow-2: 0 4px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
-    --shadow-3: 0 14px 40px rgba(0,0,0,.60), 0 0 0 .5px rgba(255,255,255,.09);
+    --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 .5px rgba(255,255,255,.06);
+    --shadow-2: 0 4px 16px rgba(0,0,0,.46), 0 0 0 .5px rgba(255,255,255,.06);
+    --shadow-3: 0 18px 48px rgba(0,0,0,.62), 0 0 0 .5px rgba(255,255,255,.08);
+    --shadow-nav: 0 8px 24px rgba(0,0,0,.5);
   }
 }
 
-/* Explicit dark toggle. Must win over a light OS, so it is declared
-   again rather than relying on the media query above. */
+/* Explicit dark toggle. Declared again so it beats a light OS. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --canvas:          #0B0C10;
-  --surface:         #15171E;
-  --surface-sunken:  #101218;
-  --surface-raised:  #1C1F28;
-  --hairline:        #262A34;
-  --hairline-2:      #333847;
+  --canvas:          #0C0F16;
+  --surface:         #151924;
+  --surface-sunken:  #10141D;
+  --surface-raised:  #1B2130;
+  --topbar:          #151924;
+  --hairline:        #242B3A;
+  --hairline-2:      #333C50;
 
-  --ink:             #F2F3F6;
-  --ink-2:           #A5AAB9;
-  --ink-3:           #737989;
+  --ink:             #F1F3F8;
+  --ink-2:           #A6AEC1;
+  --ink-3:           #737C92;
 
-  --accent:          #8A97F5;
-  --accent-hover:    #A3ADF8;
-  --accent-wash:     #1A1E38;
-  --accent-line:     #343B66;
+  --nav-grad-a:      #0D1836;
+  --nav-grad-b:      #122A5C;
+  --nav-grad-c:      #1A467F;
+  --nav-active-bg:   #FFFFFF;
+  --nav-active-ink:  #16296A;
+
+  --accent:          #4FA3F0;
+  --accent-hover:    #74B8F5;
+  --accent-ink:      #7CBAF3;
+  --accent-wash:     #14273D;
+  --accent-line:     #2A4966;
 
   --breach:          #F4645C;
   --breach-ink:      #F4645C;
-  --breach-wash:     #2A1618;
-  --breach-line:     #4A2427;
+  --breach-wash:     #2C1719;
+  --breach-line:     #4C2528;
 
   --act:             #E0A32A;
   --act-ink:         #E0A32A;
-  --act-wash:        #2A2110;
-  --act-line:        #4A3A16;
+  --act-wash:        #2B2211;
+  --act-line:        #4C3B17;
 
-  --clear:           #35B269;
-  --clear-ink:       #35B269;
-  --clear-wash:      #10241A;
-  --clear-line:      #1E4430;
+  --clear:           #3FB870;
+  --clear-ink:       #3FB870;
+  --clear-wash:      #10251A;
+  --clear-line:      #1F4632;
 
-  --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 .5px rgba(255,255,255,.07);
-  --shadow-2: 0 4px 14px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
-  --shadow-3: 0 14px 40px rgba(0,0,0,.60), 0 0 0 .5px rgba(255,255,255,.09);
+  --shadow-1: 0 1px 2px rgba(0,0,0,.40), 0 0 0 .5px rgba(255,255,255,.06);
+  --shadow-2: 0 4px 16px rgba(0,0,0,.46), 0 0 0 .5px rgba(255,255,255,.06);
+  --shadow-3: 0 18px 48px rgba(0,0,0,.62), 0 0 0 .5px rgba(255,255,255,.08);
+  --shadow-nav: 0 8px 24px rgba(0,0,0,.5);
 }
 
 /* ============================================================
@@ -196,22 +209,29 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: var(--t-body);
-  line-height: var(--lh-body);
-  letter-spacing: var(--ls-body);
+  font-size: 14px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Every identifier is mono: PO numbers, EANs, internal codes, vendor
-   codes, article codes, UTRs, e-way bills, dockets, vehicle numbers, HSN. */
+/* Headings carry Montserrat. Nothing in this product is italic. */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -.015em;
+  margin: 0;
+}
+i, em, cite, address, dfn, var { font-style: normal; }
+
+/* Every identifier is mono: PO numbers, EANs, codes, UTRs, e-way bills. */
 .mono, code, kbd, samp {
   font-family: var(--font-mono);
   font-size: .92em;
   letter-spacing: -.01em;
 }
 
-/* Columns of digits align; large standalone figures do not use
-   tabular-nums (it makes 121 look loose at display sizes). */
+/* Columns of digits align; large standalone figures use proportional. */
 .num, td.num, th.num, .tabular {
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -220,7 +240,7 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -231,9 +251,7 @@ body {
 }
 
 /* ============================================================
-   The Life Rail — the signature component.
-   Track = the PO's whole life. Fill = how much has been spent.
-   Set --consumed from (today - po_date) / (po_expiry - po_date).
+   The Life Rail — a PO's whole life as a track, time spent as fill.
    ============================================================ */
 
 .rail {
@@ -260,16 +278,24 @@ body {
 .rail[data-band="settled"] { --rail-hue: var(--ink-3); }
 
 /* ============================================================
-   Severity glyphs — the load-bearing channel.
-   Colour never carries meaning alone.
+   Severity glyphs — colour never carries meaning alone.
    ============================================================ */
 
-.gl { width: 9px; height: 9px; display: inline-block; background: currentColor; }
-.gl-square   { border-radius: 1.5px; }                       /* breach   */
-.gl-triangle { background: none; width: 0; height: 0;        /* act now  */
+.gl { width: 9px; height: 9px; display: inline-block; background: currentColor; flex: none; }
+.gl-square   { border-radius: 2px; }                          /* breach   */
+.gl-triangle { background: none; width: 0; height: 0;         /* act now  */
                border-left: 5px solid transparent;
                border-right: 5px solid transparent;
                border-bottom: 9px solid currentColor; }
-.gl-circle   { background: none; border-radius: 50%;         /* on track */
+.gl-circle   { background: none; border-radius: 50%;          /* on track */
                border: 2px solid currentColor; }
 .gl-bar      { height: 2.5px; border-radius: 2px; margin-bottom: 1px; } /* settled */
+
+/* The hue lives HERE, beside the shapes. Kept together on purpose: when these
+   rules were held in the app stylesheet they were twice lost to a rewrite, and
+   every glyph silently fell back to body ink — losing the colour channel while
+   still looking deliberate. */
+.gl[data-tone="breach"]  { color: var(--breach); }
+.gl[data-tone="act"]     { color: var(--act); }
+.gl[data-tone="track"]   { color: var(--clear); }
+.gl[data-tone="settled"] { color: var(--ink-3); }

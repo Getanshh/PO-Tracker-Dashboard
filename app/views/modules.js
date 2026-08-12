@@ -46,11 +46,11 @@ export function grnView(rows, today = new Date()) {
   return `
   <section class="stack-lg">
     <div class="kpis kpis-dense">
-      <button class="kpi" data-kpi='{"grnStatus":"pending"}'><span class="kpi-l">Awaiting GRN</span><span class="kpi-v">${awaiting.length}</span></button>
-      <button class="kpi" data-kpi='{"grnStatus":"done"}'><span class="kpi-l">GRNs recorded</span><span class="kpi-v">${done.length}</span></button>
+      <button class="kpi" data-kpi='{"grnStatus":"pending"}'><span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-clock"/></svg></span>Awaiting GRN</span><span class="kpi-v">${awaiting.length}</span></button>
+      <button class="kpi" data-kpi='{"grnStatus":"done"}'><span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span>GRNs recorded</span><span class="kpi-v">${done.length}</span></button>
       <button class="kpi" ${shortfall.length ? 'data-alarm="true"' : ''} data-kpi='{"grnStatus":"done"}'>
-        <span class="kpi-l">Below 90% acceptance</span><span class="kpi-v">${shortfall.length}</span></button>
-      <button class="kpi" data-kpi='{}'><span class="kpi-l">Total short qty</span>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Below 90% acceptance</span><span class="kpi-v">${shortfall.length}</span></button>
+      <button class="kpi" data-kpi='{}'><span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-box"/></svg></span>Total short qty</span>
         <span class="kpi-v">${M.qtyFmt(done.reduce((s, r) => s + r.p.recon.short, 0))}</span></button>
     </div>
 
@@ -114,13 +114,13 @@ export function appointmentsView(rows, today = new Date()) {
   <section class="stack-lg">
     <div class="kpis kpis-dense">
       <button class="kpi" data-kpi='{"dateField":"appointmentDate","datePreset":"today"}'>
-        <span class="kpi-l">Today</span><span class="kpi-v">${todays.length}</span></button>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cal"/></svg></span>Today</span><span class="kpi-v">${todays.length}</span></button>
       <button class="kpi" data-kpi='{"dateField":"appointmentDate","datePreset":"next_7"}'>
-        <span class="kpi-l">Next 7 days</span><span class="kpi-v">${upcoming.filter((r) => M.daysBetween(today, M.parseDate(r.po.appointmentDate)) <= 7).length}</span></button>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cal"/></svg></span>Next 7 days</span><span class="kpi-v">${upcoming.filter((r) => M.daysBetween(today, M.parseDate(r.po.appointmentDate)) <= 7).length}</span></button>
       <button class="kpi" ${missed.length ? 'data-alarm="true"' : ''} data-kpi='{"dateField":"appointmentDate","datePreset":"overdue"}'>
-        <span class="kpi-l">Missed</span><span class="kpi-v">${missed.length}</span></button>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Missed</span><span class="kpi-v">${missed.length}</span></button>
       <button class="kpi" ${needsAppt.length ? 'data-tone="act"' : ''} data-kpi='{}'>
-        <span class="kpi-l">Needs a slot</span><span class="kpi-v">${needsAppt.length}</span>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Needs a slot</span><span class="kpi-v">${needsAppt.length}</span>
         <span class="kpi-split"><span>expiring within 7 days</span></span></button>
     </div>
 
@@ -197,12 +197,12 @@ export function deliveriesView(rows, today = new Date()) {
   return `
   <section class="stack-lg">
     <div class="kpis kpis-dense">
-      <button class="kpi" data-kpi='{"deliveryStatus":"pending"}'><span class="kpi-l">In transit</span><span class="kpi-v">${inTransit.length}</span></button>
-      <button class="kpi" data-kpi='{"deliveryStatus":"done"}'><span class="kpi-l">Delivered</span><span class="kpi-v">${delivered.length}</span></button>
+      <button class="kpi" data-kpi='{"deliveryStatus":"pending"}'><span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-truck"/></svg></span>In transit</span><span class="kpi-v">${inTransit.length}</span></button>
+      <button class="kpi" data-kpi='{"deliveryStatus":"done"}'><span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span>Delivered</span><span class="kpi-v">${delivered.length}</span></button>
       <button class="kpi" ${toDispatch.length ? 'data-tone="act"' : ''} data-kpi='{"status":"Ready"}'>
-        <span class="kpi-l">Invoiced, not dispatched</span><span class="kpi-v">${toDispatch.length}</span></button>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-box"/></svg></span>Invoiced, not dispatched</span><span class="kpi-v">${toDispatch.length}</span></button>
       <button class="kpi" ${late.length ? 'data-alarm="true"' : ''} data-kpi='{}'>
-        <span class="kpi-l">Delivered late</span><span class="kpi-v">${late.length}</span></button>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Delivered late</span><span class="kpi-v">${late.length}</span></button>
     </div>
 
     <div>

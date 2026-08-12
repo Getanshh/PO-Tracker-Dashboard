@@ -200,7 +200,7 @@ export function filterDrawer(f, org, skuList = []) {
   return `
   <div class="drawer-head">
     <div>
-      <div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">Filters</div>
+      <div class="drawer-title">Filters</div>
       <div class="drawer-sub">Combine as many as you need</div>
     </div>
     <button class="btn" data-close-drawer>Close</button>

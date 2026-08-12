@@ -23,6 +23,7 @@ let catTab = 'sku';
 let catQ = '';
 let reportKey = 'po';
 let pendingPo = null;
+let skipScroll = false;   // set when a re-render must not jump the page
 
 const today = () => new Date();
 
@@ -96,8 +97,11 @@ function render() {
     active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
   navCounts();
+  const gs = $('#global-search');
+  if (gs && gs.value !== (filter.q ?? '')) gs.value = filter.q ?? '';
   if (r.key === '/upload') wireUpload();
-  window.scrollTo({ top: 0 });
+  if (!skipScroll) window.scrollTo({ top: 0 });
+  skipScroll = false;
 }
 
 function navCounts() {
@@ -222,7 +226,7 @@ function stepForm(poId, step) {
 
   return `
   <div class="drawer-head">
-    <div><div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">${esc(STEP_TITLE[step] ?? step)}</div>
+    <div><div class="drawer-title">${esc(STEP_TITLE[step] ?? step)}</div>
       <div class="drawer-sub">${esc(po.poNumber)} · ${esc(nameOf(org, 'platforms', po.platformId))}</div></div>
     <button class="btn" data-close-drawer>Cancel</button>
   </div>
@@ -579,7 +583,7 @@ document.addEventListener('click', (e) => {
     const line = po.lines.find((l) => l.id === res.dataset.resolve);
     const suggested = line.candidates?.[0];
     return openDrawer(`
-      <div class="drawer-head"><div><div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">Map line</div>
+      <div class="drawer-head"><div><div class="drawer-title">Map line</div>
         <div class="drawer-sub">${esc(po.poNumber)} · ${esc(line.rawDesc ?? line.articleCode ?? '')}</div></div>
         <button class="btn" data-close-drawer>Cancel</button></div>
       <div class="drawer-body">
@@ -708,10 +712,21 @@ document.addEventListener('change', (e) => {
 /* Re-render replaces the input, so the caret must be restored. */
 function liveSearch(el, apply) {
   const pos = el.selectionStart, id = '#' + el.id;
-  apply(el.value); render();
+  apply(el.value); skipScroll = true; render();
   const next = $(id); next?.focus(); next?.setSelectionRange(pos, pos);
 }
 document.addEventListener('input', (e) => {
+  // The top-bar search is a shortcut into the PO list's own search.
+  if (e.target.id === 'global-search') {
+    const v = e.target.value;
+    filter = { ...filter, q: v || undefined };
+    if (currentRoute().key !== '/pos') { location.hash = '#/pos'; return; }
+    render();
+    const el = $('#global-search');
+    el?.focus();
+    el?.setSelectionRange(el.value.length, el.value.length);
+    return;
+  }
   if (e.target.id === 'po-search') return liveSearch(e.target, (v) => { filter = { ...filter, q: v || undefined }; });
   if (e.target.id === 'master-search') return liveSearch(e.target, (v) => { masterQ = v; });
   if (e.target.id === 'cat-search') return liveSearch(e.target, (v) => { catQ = v; });

@@ -13,10 +13,14 @@ const money = (v) => M.inrCompact(v).replace(/(Cr|L|K)$/, '<span class="u">$1</s
  * Every tile carries the filter it stands for, so clicking 25 Pending POs
  * lands on the PO list already filtered to those 25. No tile is decorative.
  */
-function tile({ label, value, sub, filter, alarm, tone }) {
+const ico = (id) =>
+  `<span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round"><use href="#i-${id}"/></svg></span>`;
+
+function tile({ label, value, sub, filter, alarm, tone, icon = 'doc' }) {
   return `<button class="kpi" ${alarm ? 'data-alarm="true"' : ''} ${tone ? `data-tone="${tone}"` : ''}
     data-kpi='${esc(JSON.stringify(filter ?? {}))}'>
-    <span class="kpi-l">${esc(label)}</span>
+    <span class="kpi-l">${ico(icon)}${esc(label)}</span>
     <span class="kpi-v">${value}</span>
     ${sub ? `<span class="kpi-split">${sub}</span>` : ''}
   </button>`;
@@ -43,29 +47,29 @@ export function dashboardView(rows, org, today = new Date()) {
 
   /* ---- KPI grid ---- */
   const kpis = [
-    tile({ label: 'Total POs', value: rows.length, filter: {},
+    tile({ icon: 'box', label: 'Total POs', value: rows.length, filter: {},
       sub: `<span>${M.inrCompact(totalValue)} · ${M.qtyFmt(totalQty)} pcs</span>` }),
-    tile({ label: 'Pending', value: by(M.STATUS.PENDING).length, filter: { status: M.STATUS.PENDING } }),
-    tile({ label: 'Confirmed', value: by(M.STATUS.CONFIRMED).length, filter: { status: M.STATUS.CONFIRMED } }),
-    tile({ label: 'Processing', value: by(M.STATUS.PROCESSING).length, filter: { status: M.STATUS.PROCESSING } }),
-    tile({ label: 'Ready', value: by(M.STATUS.READY).length, filter: { status: M.STATUS.READY } }),
-    tile({ label: 'Dispatched', value: by(M.STATUS.DISPATCHED).length, filter: { status: M.STATUS.DISPATCHED } }),
-    tile({ label: 'Delivered', value: by(M.STATUS.DELIVERED).length, filter: { status: M.STATUS.DELIVERED } }),
-    tile({ label: 'Delayed', value: by(M.STATUS.DELAYED).length, filter: { status: M.STATUS.DELAYED },
+    tile({ icon: 'clock', label: 'Pending', value: by(M.STATUS.PENDING).length, filter: { status: M.STATUS.PENDING } }),
+    tile({ icon: 'check', label: 'Confirmed', value: by(M.STATUS.CONFIRMED).length, filter: { status: M.STATUS.CONFIRMED } }),
+    tile({ icon: 'clock', label: 'Processing', value: by(M.STATUS.PROCESSING).length, filter: { status: M.STATUS.PROCESSING } }),
+    tile({ icon: 'box', label: 'Ready', value: by(M.STATUS.READY).length, filter: { status: M.STATUS.READY } }),
+    tile({ icon: 'truck', label: 'Dispatched', value: by(M.STATUS.DISPATCHED).length, filter: { status: M.STATUS.DISPATCHED } }),
+    tile({ icon: 'check', label: 'Delivered', value: by(M.STATUS.DELIVERED).length, filter: { status: M.STATUS.DELIVERED } }),
+    tile({ icon: 'alert', label: 'Delayed', value: by(M.STATUS.DELAYED).length, filter: { status: M.STATUS.DELAYED },
       alarm: by(M.STATUS.DELAYED).length > 0 }),
-    tile({ label: 'On hold', value: by(M.STATUS.ON_HOLD).length, filter: { status: M.STATUS.ON_HOLD } }),
-    tile({ label: 'Cancelled', value: by(M.STATUS.CANCELLED).length, filter: { status: M.STATUS.CANCELLED } }),
-    tile({ label: 'Closed', value: by(M.STATUS.CLOSED).length, filter: { status: M.STATUS.CLOSED } }),
-    tile({ label: "Today's POs", value: todaysPos.length, filter: { dateField: 'poDate', datePreset: 'today' } }),
-    tile({ label: "This week's POs", value: weekPos.length, filter: { dateField: 'poDate', datePreset: 'this_week' } }),
-    tile({ label: 'Total PO value', value: money(totalValue), filter: {},
+    tile({ icon: 'alert', label: 'On hold', value: by(M.STATUS.ON_HOLD).length, filter: { status: M.STATUS.ON_HOLD } }),
+    tile({ icon: 'alert', label: 'Cancelled', value: by(M.STATUS.CANCELLED).length, filter: { status: M.STATUS.CANCELLED } }),
+    tile({ icon: 'check', label: 'Closed', value: by(M.STATUS.CLOSED).length, filter: { status: M.STATUS.CLOSED } }),
+    tile({ icon: 'cal', label: "Today's POs", value: todaysPos.length, filter: { dateField: 'poDate', datePreset: 'today' } }),
+    tile({ icon: 'cal', label: "This week's POs", value: weekPos.length, filter: { dateField: 'poDate', datePreset: 'this_week' } }),
+    tile({ icon: 'rupee', label: 'Total PO value', value: money(totalValue), filter: {},
       sub: `<span>QC <b>${M.inrCompact(sum(rows.filter((r) => r.formatName === 'Quick Commerce'), (r) => r.p.value))}</b></span>` }),
-    tile({ label: 'GRNs recorded', value: grns.length, filter: { grnStatus: 'done' },
+    tile({ icon: 'check', label: 'GRNs recorded', value: grns.length, filter: { grnStatus: 'done' },
       sub: `<span>${rows.length - grns.length} pending</span>` }),
-    tile({ label: 'Upcoming appointments', value: upcomingAppts.length,
+    tile({ icon: 'cal', label: 'Upcoming appointments', value: upcomingAppts.length,
       filter: { dateField: 'appointmentDate', datePreset: 'next_7' } }),
-    tile({ label: 'Pending payments', value: pendingPay.length, filter: { paymentStatus: M.PAYMENT_STATUS.DUE } }),
-    tile({ label: 'Outstanding amount', value: money(outstanding),
+    tile({ icon: 'rupee', label: 'Pending payments', value: pendingPay.length, filter: { paymentStatus: M.PAYMENT_STATUS.DUE } }),
+    tile({ icon: 'rupee', label: 'Outstanding amount', value: money(outstanding),
       filter: { paymentStatus: M.PAYMENT_STATUS.OVERDUE }, alarm: overdue.length > 0,
       sub: `<span><b>${overdue.length}</b> overdue</span>` }),
   ].join('');

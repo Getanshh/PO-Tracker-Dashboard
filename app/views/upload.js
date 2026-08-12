@@ -90,7 +90,7 @@ export function reviewSheet(parsed, mapped, org, platform) {
 
   return `
   <div class="drawer-head">
-    <div><div class="drawer-title" style="font-family:var(--font-sans);font-size:19px">Verify &amp; save</div>
+    <div><div class="drawer-title">Verify &amp; save</div>
       <div class="drawer-sub">${esc(parsed.sourceName)} · detected <b>${esc(platform?.name ?? parsed.format)}</b></div></div>
     <button class="btn" data-close-drawer>Discard</button>
   </div>
