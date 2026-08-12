@@ -1,0 +1,7 @@
+# Build output — regenerate with `npm run build`
+site/
+
+node_modules/
+.netlify/
+.DS_Store
+*.log
