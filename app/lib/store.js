@@ -196,7 +196,9 @@ export function load() {
   } catch {
     saved = null;
   }
-  state = saved?.pos?.length ? saved : { pos: seedPos(), activity: [] };
+  state = saved?.pos ? saved : { pos: seedPos(), activity: [], resolutions: {} };
+  state.activity ??= [];
+  state.resolutions ??= {};   // shared-barcode decisions, {ean|format: code}
   return state;
 }
 
@@ -244,8 +246,37 @@ export function addPo(po) {
 }
 
 export function resetAll() {
-  state = { pos: seedPos(), activity: [] };
+  state = { pos: seedPos(), activity: [], resolutions: {} };
   persist();
 }
 
-export const getActivity = () => load().activity;
+/** Clear the demo POs but keep masters — the "we're going live" button. */
+export function clearPos() {
+  state = { pos: [], activity: [], resolutions: load().resolutions };
+  persist();
+}
+
+export const getActivity = (poNumber) =>
+  poNumber ? load().activity.filter((a) => a.poNumber === poNumber) : load().activity;
+
+/* --------------------------------------------------- barcode resolutions -- */
+
+export const getResolutions = () => load().resolutions;
+
+/**
+ * Record which SKU a shared barcode means. Scope 'all' applies everywhere;
+ * a format scopes it to that marketplace, since the same barcode can legitimately
+ * mean the ₹10 pack at one format and the 150 g pack at another.
+ */
+export function resolveBarcode(ean, code, scope = 'all') {
+  const key = scope === 'all' ? String(ean) : `${ean}|${scope}`;
+  load().resolutions[key] = code;
+  logActivity(null, `Barcode ${ean} → ${code}${scope === 'all' ? '' : ' (' + scope + ')'}`);
+  persist();
+}
+
+export function clearBarcodeResolution(ean) {
+  const r = load().resolutions;
+  for (const k of Object.keys(r)) if (k === String(ean) || k.startsWith(ean + '|')) delete r[k];
+  persist();
+}

@@ -5,6 +5,12 @@
 
 @import url("../design/tokens.css");
 
+/* Reset. tokens.css styles body but sets no box model, and without this
+   `height: 100vh` plus padding overflows the viewport by exactly the padding —
+   which silently clipped the last control in the sidebar. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
 /* ------------------------------------------------------------ app shell -- */
 
 .app {
@@ -63,7 +69,23 @@
 .nav a[aria-current="page"] .nav-count { background: rgba(255,255,255,.18); color: inherit; }
 .nav-count[data-band="breach"] { background: var(--breach-wash); color: var(--breach-ink); }
 
-.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s2); }
+.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s4); }
+
+/* Theme switch. The design language page gets its own copy from the build
+   script; the app needs it here, or these render as bare browser buttons. */
+.theme-switch {
+  display: flex; gap: 2px; padding: 3px;
+  background: var(--surface-sunken); border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+}
+.theme-switch button {
+  flex: 1; font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .03em;
+  color: var(--ink-3); background: none; border: 0; cursor: pointer;
+  padding: 5px 6px; border-radius: var(--r-pill);
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.theme-switch button:hover { color: var(--ink); }
+.theme-switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
 
 .main { min-width: 0; display: flex; flex-direction: column; }
 
@@ -156,6 +178,36 @@ h2.sec { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
 }
 .search::placeholder { color: var(--ink-3); }
 
+.fdiv { width: 1px; height: 20px; background: var(--hairline); margin: 0 4px; flex: none; }
+.inp-sm { font-size: 12.5px; padding: 5px 9px; width: auto; min-width: 0; }
+.date-lbl {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--ink-3); white-space: nowrap;
+}
+
+/* Activity log */
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.log li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4);
+  padding: 7px 0; border-bottom: 1px solid var(--hairline); font-size: 13px;
+}
+.log li:last-child { border-bottom: 0; }
+.log li:first-child { padding-top: 0; }
+.log-t { color: var(--ink); }
+.log-d { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Duplicate-barcode candidates */
+.cand { padding: 1px 0; }
+.cand.is-picked { color: var(--ink); font-weight: 500; }
+.cand-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--clear-ink); border: 1px solid var(--clear-line); border-radius: var(--r-pill);
+  padding: 0 5px; margin-left: 4px;
+}
+.hint { font-size: 11.5px; color: var(--ink-3); margin-top: 5px; max-width: 34ch; }
+
+textarea.inp { resize: vertical; min-height: 52px; font-family: inherit; line-height: 1.5; }
+
 /* -------------------------------------------------------------- po rows -- */
 
 /* The list is a container so a row can adapt to the column it sits in — the
@@ -238,6 +290,15 @@ h2.sec { font-size: 15px; font-weight: 600; letter-spacing: -.012em; }
 }
 .step-bar { height: 3px; border-radius: var(--r-pill); background: var(--hairline-2); margin-right: 2px; transition: background var(--t-fast) var(--ease); }
 .step[data-state="done"] .step-bar { background: var(--clear); }
+/* Moved past without a recorded date — it did not happen on the record, so it
+   must not read as done. Hatched, not solid. */
+.step[data-state="skipped"] .step-bar {
+  background: repeating-linear-gradient(
+    135deg, var(--hairline-2) 0 3px, transparent 3px 6px
+  );
+}
+.step[data-state="skipped"] .step-n { color: var(--ink-3); }
+.step[data-state="skipped"] .step-d { color: var(--ink-3); font-style: italic; }
 .step[data-state="now"] .step-bar  { background: var(--accent); }
 .step[data-state="over"] .step-bar { background: var(--act); }
 .step[data-state="late"] .step-bar { background: var(--breach); }

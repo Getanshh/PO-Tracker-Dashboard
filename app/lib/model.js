@@ -95,6 +95,23 @@ export const paymentAgeingDays = (po, today = new Date()) => {
   return daysBetween(parseDate(po.invoiceDate), end);
 };
 
+/** Turnaround: PO→Invoice and Invoice→GRN, in days. Null until both dates exist. */
+export function turnaround(po) {
+  const poToInvoice = po.invoiceDate ? daysBetween(parseDate(po.poDate), parseDate(po.invoiceDate)) : null;
+  const invoiceToGrn =
+    po.invoiceDate && po.grnDate
+      ? daysBetween(parseDate(po.invoiceDate), parseDate(po.grnDate))
+      : null;
+  return { poToInvoice, invoiceToGrn };
+}
+
+/** Mean of the non-null values, rounded. Null when there is nothing to average. */
+export function meanDays(values) {
+  const xs = values.filter((v) => v != null);
+  if (!xs.length) return null;
+  return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+}
+
 /* ------------------------------------------------------------- priority --- */
 
 export function urgencyScore(po, today = new Date()) {
@@ -215,12 +232,21 @@ export const qtyFmt = (n) => Number(n).toLocaleString('en-IN');
  *   2. else (format + article code) → format_code_map
  *   3. else UNRESOLVED — never guess.
  * A shared barcode resolves to nothing: two candidates is not an answer.
+ *
+ * `resolutions` is the operator's standing decision for a shared barcode,
+ * recorded once in Data health — {ean: internalCode}, optionally per format as
+ * "ean|format". Once set, that barcode stops blocking every future PO, which is
+ * the whole point of fixing it there rather than line by line.
  */
-export function mapLine({ ean, articleCode, format }) {
+export function mapLine({ ean, articleCode, format }, resolutions = {}) {
   if (ean) {
-    const hits = SKU_BY_EAN.get(String(ean)) ?? [];
+    const key = String(ean);
+    const hits = SKU_BY_EAN.get(key) ?? [];
     if (hits.length === 1) return { code: hits[0].code, via: 'ean' };
-    if (hits.length > 1)
+    if (hits.length > 1) {
+      const decided = resolutions[`${key}|${format}`] ?? resolutions[key];
+      if (decided && hits.some((h) => h.code === decided))
+        return { code: decided, via: 'resolved-barcode' };
       return {
         code: null,
         unresolved: true,
@@ -228,6 +254,7 @@ export function mapLine({ ean, articleCode, format }) {
         candidates: hits.map((h) => h.code),
         via: 'ean',
       };
+    }
   }
   if (articleCode) {
     const row = FORMAT_CODE_MAP.find(

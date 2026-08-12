@@ -3,7 +3,7 @@
 import { SKU_BY_CODE, DUPLICATE_EANS, FORMAT_CODE_MAP, SKUS, RATE_CARD } from '../generated/seed.js';
 import * as M from './model.js';
 import { esc, glyph } from './ui.js';
-import { getPos } from './store.js';
+import { getPos, getActivity, getResolutions } from './store.js';
 
 const dec = (po) => ({ po, p: M.computePriority(po) });
 export const decorated = () => getPos().map(dec).sort(M.byPriority);
@@ -196,11 +196,47 @@ function matrix(rows) {
   </div>`;
 }
 
+/** Flow metrics — how long the pipeline actually takes, from the brief §5. */
+function turnaroundTiles(rows) {
+  const t = rows.map((r) => M.turnaround(r.po));
+  const poToInv = M.meanDays(t.map((x) => x.poToInvoice));
+  const invToGrn = M.meanDays(t.map((x) => x.invoiceToGrn));
+  const pending = rows.filter((r) => r.po.invoiceDate && !r.po.paymentReceivedDate);
+  const ageing = M.meanDays(pending.map((r) => r.p.ageing));
+
+  const invoiced = rows
+    .filter((r) => r.po.invoiceDate)
+    .reduce((s, r) => s + r.p.value, 0);
+  const awaitingGrn = rows.filter((r) => r.po.invoiceDate && !r.po.grnDate).length;
+  const deductions = rows.reduce((s, r) => s + (r.po.deductionAmount ?? 0), 0);
+
+  const d = (v) => (v == null ? '—' : `${v}<span class="u">d</span>`);
+
+  return `
+  <div class="kpis">
+    <div class="kpi"><span class="kpi-l">Avg PO → invoice</span><span class="kpi-v">${d(poToInv)}</span>
+      <div class="kpi-split"><span>Across ${rows.filter((r) => r.po.invoiceDate).length} invoiced</span></div></div>
+    <div class="kpi"><span class="kpi-l">Avg invoice → GRN</span><span class="kpi-v">${d(invToGrn)}</span>
+      <div class="kpi-split"><span>Across ${rows.filter((r) => r.po.grnDate).length} receipted</span></div></div>
+    <div class="kpi"><span class="kpi-l">Avg payment ageing</span><span class="kpi-v">${d(ageing)}</span>
+      <div class="kpi-split"><span>${pending.length} unpaid invoices</span></div></div>
+    <div class="kpi"><span class="kpi-l">Invoiced value</span><span class="kpi-v">${M.inrCompact(invoiced).replace(/(Cr|L|K)$/, '<span class="u">$1</span>')}</span>
+      <div class="kpi-split"><span><b>${awaitingGrn}</b> awaiting GRN</span></div></div>
+    <div class="kpi"><span class="kpi-l">Deductions</span><span class="kpi-v">${M.inrCompact(deductions).replace(/(Cr|L|K)$/, '<span class="u">$1</span>')}</span>
+      <div class="kpi-split"><span>Debit notes raised</span></div></div>
+  </div>`;
+}
+
 export function dashboardView() {
   const rows = decorated();
   const urgent = rows.filter((r) => r.p.band === 'breach' || r.p.band === 'act').slice(0, 6);
   return `
     ${kpis(rows)}
+    <div>
+      <div class="sec-row"><h2 class="sec">Flow</h2>
+        <span class="sec-note">Turnaround across the pipeline</span></div>
+      ${turnaroundTiles(rows)}
+    </div>
     <div class="split">
       <div style="display:flex;flex-direction:column;gap:var(--s5)">
         ${matrix(rows)}
@@ -232,25 +268,18 @@ export function poListView(filter = {}) {
     mt: rows.filter((r) => r.po.channel === 'Modern Trade').length,
   };
 
-  let shown = rows;
-  if (filter.band) shown = shown.filter((r) => r.p.band === filter.band);
-  if (filter.channel) shown = shown.filter((r) => r.po.channel === filter.channel);
-  if (filter.format) shown = shown.filter((r) => r.po.format === filter.format);
-  if (filter.q) {
-    const q = filter.q.toLowerCase();
-    shown = shown.filter(
-      (r) =>
-        r.po.poNumber.toLowerCase().includes(q) ||
-        r.po.format.toLowerCase().includes(q) ||
-        r.po.dcLocation.toLowerCase().includes(q) ||
-        r.po.lines.some((l) => (SKU_BY_CODE.get(l.code)?.desc ?? '').toLowerCase().includes(q))
-    );
-  }
+  const shown = applyFilter(rows, filter);
 
   const chip = (key, val, label, n) =>
     `<button class="fchip" data-filter="${key}" data-value="${esc(val)}" data-on="${
       (filter[key] ?? '') === val
     }">${esc(label)}${n != null ? `<span class="c">${n}</span>` : ''}</button>`;
+
+  const opt = (v, label, cur) =>
+    `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(label)}</option>`;
+
+  const formatsPresent = [...new Set(rows.map((r) => r.po.format))].sort();
+  const active = ['band', 'channel', 'format', 'status', 'from', 'to', 'q'].filter((k) => filter[k]);
 
   return `
   <div style="display:flex;flex-direction:column;gap:var(--s4)">
@@ -260,11 +289,41 @@ export function poListView(filter = {}) {
       ${chip('band', 'act', 'Act now', counts.act)}
       ${chip('band', 'track', 'On track', counts.track)}
       ${chip('band', 'settled', 'Settled', counts.settled)}
-      <span style="width:1px;height:20px;background:var(--hairline);margin:0 4px"></span>
+      <span class="fdiv"></span>
       ${chip('channel', 'Quick Commerce', 'Quick Commerce', counts.qc)}
       ${chip('channel', 'Modern Trade', 'Modern Trade', counts.mt)}
-      <input class="search" id="po-search" type="search" placeholder="Search PO, DC, SKU…" value="${esc(filter.q ?? '')}">
     </div>
+
+    <div class="filterbar">
+      <select class="inp inp-sm" data-select="format" aria-label="Format">
+        ${opt('', 'All formats', filter.format ?? '')}
+        ${formatsPresent.map((f) => opt(f, f, filter.format ?? '')).join('')}
+      </select>
+      <select class="inp inp-sm" data-select="status" aria-label="Stage">
+        ${opt('', 'All stages', filter.status ?? '')}
+        ${M.STAGES.map((s) => opt(s, s, filter.status ?? '')).join('')}
+      </select>
+      <label class="date-lbl">Expiry from
+        <input class="inp inp-sm" type="date" data-select="from" value="${esc(filter.from ?? '')}">
+      </label>
+      <label class="date-lbl">to
+        <input class="inp inp-sm" type="date" data-select="to" value="${esc(filter.to ?? '')}">
+      </label>
+      <select class="inp inp-sm" data-select="sort" aria-label="Sort">
+        ${opt('', 'Priority (default)', filter.sort ?? '')}
+        ${opt('expiry', 'Expiry date', filter.sort ?? '')}
+        ${opt('value-desc', 'Value, high → low', filter.sort ?? '')}
+        ${opt('value-asc', 'Value, low → high', filter.sort ?? '')}
+        ${opt('po', 'PO number', filter.sort ?? '')}
+      </select>
+      <input class="search" id="po-search" type="search" placeholder="Search PO, DC, SKU…" value="${esc(filter.q ?? '')}">
+      ${active.length ? `<button class="btn btn-sm" data-clear-filters>Clear ${active.length} filter${active.length > 1 ? 's' : ''}</button>` : ''}
+      <span style="margin-left:auto;display:flex;gap:var(--s2);align-items:center">
+        <span class="sec-note">${shown.length} of ${rows.length}</span>
+        <button class="btn btn-sm" id="export-csv" ${shown.length ? '' : 'disabled'}>Export CSV</button>
+      </span>
+    </div>
+
     ${
       shown.length
         ? `<div class="po-list">${shown.map(poRow).join('')}</div>`
@@ -275,6 +334,36 @@ export function poListView(filter = {}) {
   </div>`;
 }
 
+/** Shared by the list and the CSV export, so what you export is what you see. */
+export function applyFilter(rows, filter = {}) {
+  let shown = rows;
+  if (filter.band) shown = shown.filter((r) => r.p.band === filter.band);
+  if (filter.channel) shown = shown.filter((r) => r.po.channel === filter.channel);
+  if (filter.format) shown = shown.filter((r) => r.po.format === filter.format);
+  if (filter.status) shown = shown.filter((r) => r.po.status === filter.status);
+  if (filter.from) shown = shown.filter((r) => r.po.poExpiry >= filter.from);
+  if (filter.to) shown = shown.filter((r) => r.po.poExpiry <= filter.to);
+  if (filter.q) {
+    const q = filter.q.toLowerCase();
+    shown = shown.filter(
+      (r) =>
+        r.po.poNumber.toLowerCase().includes(q) ||
+        r.po.format.toLowerCase().includes(q) ||
+        r.po.dcLocation.toLowerCase().includes(q) ||
+        r.po.region.toLowerCase().includes(q) ||
+        r.po.lines.some((l) => (SKU_BY_CODE.get(l.code)?.desc ?? '').toLowerCase().includes(q))
+    );
+  }
+
+  const sorters = {
+    expiry: (a, b) => a.po.poExpiry.localeCompare(b.po.poExpiry),
+    'value-desc': (a, b) => b.p.value - a.p.value,
+    'value-asc': (a, b) => a.p.value - b.p.value,
+    po: (a, b) => a.po.poNumber.localeCompare(b.po.poNumber),
+  };
+  return filter.sort && sorters[filter.sort] ? [...shown].sort(sorters[filter.sort]) : shown;
+}
+
 /* ------------------------------------------------------------ PO detail -- */
 
 export function poDetail(poNumber) {
@@ -283,14 +372,18 @@ export function poDetail(poNumber) {
   const p = M.computePriority(po);
   const stageIdx = M.STAGES.indexOf(po.status);
   const blocked = po.lines.some((l) => l.unresolved);
+  const t = M.turnaround(po);
 
   const stageDate = (i) =>
     [po.poDate, po.poDate, po.appointmentDate, po.invoiceDate, po.invoiceDate, po.grnDate, po.paymentReceivedDate][i];
 
+  // Stages 0 and 1 (Received, Confirmed) have no date of their own — they use
+  // the PO date. Anything past that which the PO has moved beyond WITHOUT a
+  // recorded date was skipped, and must not claim to be done.
   const steps = M.STAGES.map((s, i) => {
+    const recorded = i <= 1 || stageDate(i) != null;
     let state = 'idle';
-    if (i < stageIdx) state = 'done';
-    else if (i === stageIdx) state = 'done';
+    if (i <= stageIdx) state = recorded ? 'done' : 'skipped';
     else if (i === stageIdx + 1) state = 'now';
     // A blown SLA takes amber; red is reserved for a PO actually in breach.
     if (s === 'Paid' && po.invoiceDate && !po.paymentReceivedDate && (p.ageing ?? 0) > M.AGEING_LIMIT_DAYS)
@@ -300,7 +393,9 @@ export function poDetail(poNumber) {
     const label =
       s === 'Paid' && state === 'over' ? `${p.ageing}d ageing`
       : s === 'Delivered / GRN' && state === 'late' ? `${Math.abs(p.daysLeft)}d over`
-      : d ? M.fmtDate(d) : state === 'now' ? 'Next' : '—';
+      : d ? M.fmtDate(d)
+      : state === 'skipped' ? 'Not recorded'
+      : state === 'now' ? 'Next' : '—';
     return `<button class="step" data-state="${state}" data-stage="${i}" title="Record ${esc(s)}">
       <span class="step-bar"></span><span class="step-n">${esc(s)}</span><span class="step-d">${esc(label)}</span>
     </button>`;
@@ -389,7 +484,12 @@ export function poDetail(poNumber) {
     }
 
     <div>
-      <div class="sec-row"><h2 class="sec">Details</h2></div>
+      <div class="sec-row"><h2 class="sec">Details</h2>
+        <span class="sec-note">${
+          t.poToInvoice != null ? `PO → invoice <b>${t.poToInvoice}d</b>` : ''
+        }${t.poToInvoice != null && t.invoiceToGrn != null ? ' · ' : ''}${
+          t.invoiceToGrn != null ? `invoice → GRN <b>${t.invoiceToGrn}d</b>` : ''
+        }</span></div>
       <div class="card"><div class="field-grid">
         ${field('PO date', M.fmtDate(po.poDate))}
         ${field('Expiry', M.fmtDate(po.poExpiry))}
@@ -403,15 +503,55 @@ export function poDetail(poNumber) {
         ${field('GRN no.', po.grnNo, true)}
         ${field('GRN date', po.grnDate ? M.fmtDate(po.grnDate) : '')}
         ${field('UTR', po.utrRef, true)}
+        ${po.deductionAmount ? field('Deduction', M.inrFull(po.deductionAmount)) : ''}
+        ${po.deductionReason ? field('Deduction reason', po.deductionReason) : ''}
       </div></div>
     </div>
 
+    <div>
+      <div class="sec-row"><h2 class="sec">Remarks</h2>
+        <span class="sec-note">Visible to everyone on the PO</span></div>
+      <div class="card">
+        <textarea class="inp" id="po-remarks" rows="2"
+          placeholder="Anything the next person needs to know…">${esc(po.remarks ?? '')}</textarea>
+        <div class="form-actions" style="margin-top:var(--s3)">
+          <button class="btn btn-sm" data-save-remarks="${esc(po.poNumber)}">Save remarks</button>
+        </div>
+      </div>
+    </div>
+
+    ${activityLog(po.poNumber)}
+
     <div class="form-actions">
       <button class="btn" data-close-drawer>Close</button>
+      ${stageIdx > 0
+        ? `<button class="btn" data-stage="${stageIdx}" title="Correct the details of the current stage">Edit ${esc(po.status)}</button>`
+        : ''}
       ${stageIdx < M.STAGES.length - 1
         ? `<button class="btn" data-v="primary" data-stage="${stageIdx + 1}" ${blocked && stageIdx + 1 >= 3 ? 'disabled title="Resolve the blocked line first"' : ''}>Record ${esc(M.STAGES[stageIdx + 1])}</button>`
         : ''}
     </div>
+  </div>`;
+}
+
+function activityLog(poNumber) {
+  const items = getActivity(poNumber);
+  if (!items.length) return '';
+  return `
+  <div>
+    <div class="sec-row"><h2 class="sec">Activity</h2>
+      <span class="sec-note">${items.length} update${items.length > 1 ? 's' : ''}</span></div>
+    <div class="card"><ol class="log">
+      ${items
+        .slice(0, 12)
+        .map(
+          (a) => `<li><span class="log-t">${esc(a.text)}</span>
+            <span class="log-d">${new Date(a.at).toLocaleString('en-IN', {
+              day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+            })}</span></li>`
+        )
+        .join('')}
+    </ol></div>
   </div>`;
 }
 
@@ -424,14 +564,44 @@ export function healthView() {
   );
   const reviewRows = FORMAT_CODE_MAP.filter((m) => m.note);
 
+  const resolutions = getResolutions();
   const dupes = DUPLICATE_EANS.map((d) => {
     const cands = d.codes.map((c) => SKU_BY_CODE.get(c)).filter(Boolean);
+    const decided = resolutions[d.ean];
     return `<tr>
       <td class="mono">${esc(d.ean)}</td>
-      <td>${cands.map((c) => `<div><b>${esc(c.code)}</b> ${esc(c.desc)}</div>`).join('')}</td>
-      <td><span class="chip" data-band="act">${glyph('act')}${d.kind === 'legacy-duplicate' ? 'Retire the *** record' : 'Pick the PO SKU'}</span></td>
+      <td>${cands
+        .map(
+          (c) => `<div class="cand${decided === c.code ? ' is-picked' : ''}">
+            <b>${esc(c.code)}</b> ${esc(c.desc)}${
+              decided === c.code ? ' <span class="cand-tag">PO SKU</span>' : ''
+            }</div>`
+        )
+        .join('')}</td>
+      <td>${
+        decided
+          ? `<div class="chip-row">
+               <span class="chip" data-band="track">${glyph('track')}Resolved → ${esc(decided)}</span>
+               <button class="btn btn-sm" data-unresolve-ean="${esc(d.ean)}">Change</button>
+             </div>`
+          : `<div class="chip-row">
+               ${cands
+                 .map(
+                   (c) => `<button class="btn btn-sm" data-pick-ean="${esc(d.ean)}" data-pick-code="${esc(c.code)}"
+                     title="${esc(c.desc)}">Use ${esc(c.code)}</button>`
+                 )
+                 .join('')}
+             </div>
+             <div class="hint">${
+               d.kind === 'legacy-duplicate'
+                 ? 'Legacy <code>***</code> duplicate — pick the real record.'
+                 : 'Shared barcode — pick the pack this EAN means on a PO.'
+             }</div>`
+      }</td>
     </tr>`;
   }).join('');
+
+  const resolvedCount = DUPLICATE_EANS.filter((d) => resolutions[d.ean]).length;
 
   const noRate = SKUS.filter(
     (s) => s.status === 'Active' && !RATE_CARD.some((r) => r.code === s.code)
@@ -441,7 +611,7 @@ export function healthView() {
   <div style="display:flex;flex-direction:column;gap:var(--s6)">
     <div class="kpis">
       <div class="kpi"><span class="kpi-l">SKUs in master</span><span class="kpi-v">${SKUS.length}</span></div>
-      <div class="kpi" data-alarm="${DUPLICATE_EANS.length > 0}"><span class="kpi-l">Duplicate barcodes</span><span class="kpi-v">${DUPLICATE_EANS.length}</span><div class="kpi-split"><span>across <b>${DUPLICATE_EANS.reduce((s, d) => s + d.codes.length, 0)}</b> SKUs</span></div></div>
+      <div class="kpi" data-alarm="${DUPLICATE_EANS.length - resolvedCount > 0}"><span class="kpi-l">Duplicate barcodes</span><span class="kpi-v">${DUPLICATE_EANS.length - resolvedCount}</span><div class="kpi-split"><span><b>${resolvedCount}</b> of ${DUPLICATE_EANS.length} resolved</span></div></div>
       <div class="kpi"><span class="kpi-l">Unresolved lines</span><span class="kpi-v">${unresolvedLines.length}</span><div class="kpi-split"><span>blocking <b>${new Set(unresolvedLines.map((u) => u.po.poNumber)).size}</b> POs</span></div></div>
       <div class="kpi"><span class="kpi-l">Rate card rows</span><span class="kpi-v">${RATE_CARD.length}</span><div class="kpi-split"><span><b>${noRate.length}</b> SKUs on base rate</span></div></div>
     </div>
@@ -473,8 +643,9 @@ export function healthView() {
         <span class="sec-note">EAN → SKU is ambiguous for these</span></div>
       <p style="font-size:13px;color:var(--ink-2);max-width:76ch;margin-bottom:var(--s3)">
         Two root causes needing two different fixes. A ₹10 pack sharing a barcode with its 140/150 g
-        sibling is a real packaging fact — mark which SKU is the PO SKU per format. A <code>***</code>
-        record is a data error — retire it.
+        sibling is a real packaging fact — pick which SKU that barcode means on a PO. A <code>***</code>
+        record is a data error — pick the real one. <b>Once picked, that barcode stops blocking every
+        future PO</b>, which is why it is fixed here rather than line by line.
       </p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>EAN</th><th>Candidates</th><th>Resolution</th></tr></thead>
@@ -502,6 +673,108 @@ export function healthView() {
           </div>`
         : ''
     }
+  </div>`;
+}
+
+/* -------------------------------------------------------------- masters -- */
+
+/**
+ * Read-only browsers over the three master tables. They are compiled from
+ * data/*.csv at build time, so this view says where to edit rather than
+ * pretending a browser-local edit is durable.
+ */
+export function mastersView(tab = 'sku', q = '') {
+  const needle = q.trim().toLowerCase();
+  const match = (...fields) => !needle || fields.some((f) => String(f ?? '').toLowerCase().includes(needle));
+
+  const tabs = [
+    ['sku', 'SKU master', SKUS.length],
+    ['rate', 'Rate card', RATE_CARD.length],
+    ['map', 'Format code map', FORMAT_CODE_MAP.length],
+  ];
+
+  let table = '';
+  let count = 0;
+
+  if (tab === 'sku') {
+    const rows = SKUS.filter((s) => match(s.code, s.desc, s.ean, s.hsn));
+    count = rows.length;
+    table = `<table>
+      <thead><tr><th>Code</th><th>Description</th><th>EAN</th><th class="num">MRP</th><th class="num">Case</th><th class="num">Base rate</th><th>HSN</th><th>Status</th></tr></thead>
+      <tbody>${rows
+        .slice(0, 400)
+        .map(
+          (s) => `<tr>
+            <td class="mono"><b>${esc(s.code)}</b></td>
+            <td>${esc(s.desc)}</td>
+            <td class="mono" style="font-size:11.5px">${esc(s.ean)}</td>
+            <td class="num">${s.mrp}</td>
+            <td class="num">${s.caseSize}</td>
+            <td class="num">${s.baseRate.toFixed(2)}</td>
+            <td class="mono" style="font-size:11.5px">${esc(s.hsn)}</td>
+            <td>${esc(s.status)}</td>
+          </tr>`
+        )
+        .join('')}</tbody></table>`;
+  } else if (tab === 'rate') {
+    const rows = RATE_CARD.filter((r) => match(r.code, r.format, SKU_BY_CODE.get(r.code)?.desc));
+    count = rows.length;
+    table = `<table>
+      <thead><tr><th>Code</th><th>Description</th><th>Format</th><th class="num">Rate</th><th class="num">Base rate</th><th class="num">Diff</th></tr></thead>
+      <tbody>${rows
+        .map((r) => {
+          const sku = SKU_BY_CODE.get(r.code);
+          const diff = sku ? r.rate - sku.baseRate : null;
+          return `<tr>
+            <td class="mono"><b>${esc(r.code)}</b></td>
+            <td>${esc(sku?.desc ?? '—')}</td>
+            <td>${esc(r.format)}</td>
+            <td class="num">${r.rate.toFixed(2)}</td>
+            <td class="num">${sku ? sku.baseRate.toFixed(2) : '—'}</td>
+            <td class="num" style="color:${diff == null ? 'var(--ink-3)' : diff < 0 ? 'var(--act-ink)' : 'var(--ink-2)'}">${
+              diff == null ? '—' : (diff >= 0 ? '+' : '') + diff.toFixed(2)
+            }</td>
+          </tr>`;
+        })
+        .join('')}</tbody></table>`;
+  } else {
+    const rows = FORMAT_CODE_MAP.filter((m) => match(m.format, m.articleCode, m.ean, m.code, m.note));
+    count = rows.length;
+    table = `<table>
+      <thead><tr><th>Format</th><th>Article code</th><th>EAN</th><th>Maps to</th><th>Note</th></tr></thead>
+      <tbody>${rows
+        .map(
+          (m) => `<tr>
+            <td>${esc(m.format)}</td>
+            <td class="mono" style="font-size:11.5px">${esc(m.articleCode ?? '—')}</td>
+            <td class="mono" style="font-size:11.5px">${esc(m.ean ?? '—')}</td>
+            <td>${m.code ? `<b>${esc(m.code)}</b> ${esc(SKU_BY_CODE.get(m.code)?.desc ?? '')}` : '<span style="color:var(--ink-3)">unmapped</span>'}</td>
+            <td>${m.note ? `<span class="chip" data-band="act">${glyph('act')}${esc(m.note)}</span>` : ''}</td>
+          </tr>`
+        )
+        .join('')}</tbody></table>`;
+  }
+
+  return `
+  <div style="display:flex;flex-direction:column;gap:var(--s4)">
+    <div class="filterbar">
+      ${tabs
+        .map(
+          ([k, label, n]) =>
+            `<button class="fchip" data-master-tab="${k}" data-on="${tab === k}">${esc(label)}<span class="c">${n}</span></button>`
+        )
+        .join('')}
+      <input class="search" id="master-search" type="search" placeholder="Search…" value="${esc(q)}">
+      <span style="margin-left:auto" class="sec-note">${count} row${count === 1 ? '' : 's'}${
+        tab === 'sku' && count > 400 ? ' · showing first 400' : ''
+      }</span>
+    </div>
+    <div class="tbl-wrap">${table}</div>
+    <p class="sec-note" style="max-width:76ch">
+      Masters are compiled from <code>data/*.csv</code> at build time, so edits belong in those files —
+      change the CSV, redeploy, and the app picks it up. Editing here would look durable and quietly
+      disagree with the next deploy. Shared-barcode decisions <em>are</em> stored in the app, under Data health.
+    </p>
   </div>`;
 }
 

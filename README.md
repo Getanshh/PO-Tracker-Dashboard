@@ -15,14 +15,28 @@ then tracked through appointment, invoicing, dispatch, GRN and payment.
 
 | Screen | What it does |
 |---|---|
-| **Dashboard** | KPI tiles with a Quick Commerce / Modern Trade split, the four business alerts, and a triage matrix (urgency × importance, area ∝ value) |
-| **Purchase orders** | Priority-sorted list with band/channel filters and search; open any PO for its lifecycle, line items and fill rate |
+| **Dashboard** | KPI tiles with a Quick Commerce / Modern Trade split, flow metrics (avg PO→invoice, invoice→GRN, payment ageing), the four business alerts, and a triage matrix (urgency × importance, area ∝ value) |
+| **Purchase orders** | Priority-sorted list; filter by band, channel, format, stage and expiry range; sort; search; export CSV. Open any PO for its lifecycle, line items, fill rate, remarks and activity |
 | **Upload PO** | Drop a file → map lines by EAN → review sheet with provisional marking → commit |
-| **Data health** | Duplicate barcodes, unresolved lines, mappings flagged for review |
+| **Data health** | Resolve duplicate barcodes, chase unresolved lines, review flagged mappings |
+| **Masters** | Browse and search the SKU master, rate card and format code map |
 
 The team records progress by clicking a lifecycle stage — appointment, invoice,
 dispatch, GRN, payment. Recording a GRN captures accepted quantities per line,
-which is what produces the fill rate. State persists in `localStorage`.
+which is what produces the fill rate; drop below 90% and the PO flips to
+**Act now** on its own. A stage the PO moved past without a recorded date shows
+as *Not recorded* rather than claiming to be done.
+
+State persists in `localStorage`. **Reset demo data** restores the seeded board;
+**Clear board & go live** empties it but keeps masters and barcode decisions.
+
+### Resolving a shared barcode once, not every time
+
+11 EANs in the master are claimed by two SKUs each, so `EAN → SKU` is ambiguous
+and the extractor refuses to guess. Picking the right SKU in **Data health**
+records a standing decision, and that barcode stops blocking every future PO.
+Nine are a ₹10 pack sharing a barcode with its 140/150 g sibling (a real
+packaging fact); two are legacy `***` records (a data error).
 
 | Path | What it is |
 |---|---|

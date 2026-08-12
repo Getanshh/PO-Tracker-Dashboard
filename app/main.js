@@ -11,9 +11,12 @@ const ROUTES = {
   '/pos': { title: 'Purchase orders', sub: 'Sorted by priority — the first row is the next thing to do', render: () => V.poListView(filter) },
   '/upload': { title: 'Upload PO', sub: 'Read, map, review, commit', render: V.uploadView },
   '/health': { title: 'Data health', sub: 'Every issue is a record with a fix, not a score', render: V.healthView },
+  '/masters': { title: 'Masters', sub: 'SKU master, rate card, format code map', render: () => V.mastersView(masterTab, masterQ) },
 };
 
 let filter = {};
+let masterTab = 'sku';
+let masterQ = '';
 
 /* ---------------------------------------------------------------- route -- */
 
@@ -71,6 +74,7 @@ const STAGE_FIELDS = {
   Paid: [
     { k: 'paymentReceivedDate', label: 'Payment received', type: 'date', required: true },
     { k: 'utrRef', label: 'UTR reference', type: 'text', mono: true },
+    { k: 'debitNoteNo', label: 'Debit note no.', type: 'text', mono: true },
     { k: 'deductionAmount', label: 'Deduction (₹)', type: 'number' },
     { k: 'deductionReason', label: 'Deduction reason', type: 'text' },
   ],
@@ -222,6 +226,76 @@ function resolveForm(poNumber, lineId) {
   </div>`;
 }
 
+/* ---------------------------------------------------------------- export -- */
+
+/** Export exactly what is on screen — same filter, same order. */
+function exportCsv() {
+  const rows = V.applyFilter(V.decorated(), filter);
+  if (!rows.length) return toast('Nothing to export');
+
+  const cols = [
+    ['PO number', (r) => r.po.poNumber],
+    ['Format', (r) => r.po.format],
+    ['Channel', (r) => r.po.channel],
+    ['DC location', (r) => r.po.dcLocation],
+    ['Region', (r) => r.po.region],
+    ['PO date', (r) => r.po.poDate],
+    ['Expiry', (r) => r.po.poExpiry],
+    ['Days left', (r) => r.p.daysLeft],
+    ['Stage', (r) => r.po.status],
+    ['Band', (r) => M.BAND_WORD[r.p.band]],
+    ['Reason', (r) => r.p.reason ?? ''],
+    ['Priority', (r) => r.p.score.toFixed(1)],
+    ['Lines', (r) => r.po.lines.length],
+    ['PO qty', (r) => r.po.lines.reduce((s, l) => s + l.poQty, 0)],
+    ['Accepted qty', (r) => r.po.lines.reduce((s, l) => s + (l.acceptedQty ?? 0), 0)],
+    ['Fill rate %', (r) => (r.p.fillRate == null ? '' : (r.p.fillRate * 100).toFixed(1))],
+    ['PO value', (r) => r.p.value.toFixed(2)],
+    ['Appointment', (r) => r.po.appointmentDate ?? ''],
+    ['Invoice no', (r) => r.po.invoiceNo ?? ''],
+    ['Invoice date', (r) => r.po.invoiceDate ?? ''],
+    ['E-way bill', (r) => r.po.ewayBillNo ?? ''],
+    ['LR docket', (r) => r.po.lrDocketNo ?? ''],
+    ['Vehicle', (r) => r.po.vehicleNo ?? ''],
+    ['GRN no', (r) => r.po.grnNo ?? ''],
+    ['GRN date', (r) => r.po.grnDate ?? ''],
+    ['PO→Invoice days', (r) => M.turnaround(r.po).poToInvoice ?? ''],
+    ['Invoice→GRN days', (r) => M.turnaround(r.po).invoiceToGrn ?? ''],
+    ['Payment ageing', (r) => r.p.ageing ?? ''],
+    ['Payment received', (r) => r.po.paymentReceivedDate ?? ''],
+    ['UTR', (r) => r.po.utrRef ?? ''],
+    ['Debit note', (r) => r.po.debitNoteNo ?? ''],
+    ['Deduction', (r) => r.po.deductionAmount ?? ''],
+    ['Deduction reason', (r) => r.po.deductionReason ?? ''],
+    ['Remarks', (r) => r.po.remarks ?? ''],
+  ];
+
+  // Quote every field: descriptions carry commas, and a leading =/+/-/@ is a
+  // spreadsheet formula-injection risk when the file is opened in Excel.
+  const cell = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+
+  const csv = [
+    cols.map((c) => cell(c[0])).join(','),
+    ...rows.map((r) => cols.map((c) => cell(c[1](r))).join(',')),
+  ].join('\r\n');
+
+  // BOM so Excel reads the ₹ sign and UTF-8 descriptions correctly.
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `charliee-po-${M.toISO(new Date())}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`Exported ${rows.length} PO${rows.length === 1 ? '' : 's'}`);
+}
+
 /* ------------------------------------------------------------- ingestion -- */
 
 /**
@@ -247,7 +321,10 @@ async function extract(file) {
 function reviewSheet(parsed) {
   const format = parsed.format;
   const mapped = (parsed.line_items ?? []).map((li, i) => {
-    const r = M.mapLine({ ean: li.ean, articleCode: li.format_article_code, format });
+    const r = M.mapLine(
+      { ean: li.ean, articleCode: li.format_article_code, format },
+      S.getResolutions()
+    );
     return {
       id: `new-${i}`,
       code: r.code,
@@ -561,23 +638,81 @@ document.addEventListener('click', (e) => {
     return render();
   }
 
+  if (t.id === 'export-csv') return exportCsv();
+
+  const remarks = t.closest?.('[data-save-remarks]');
+  if (remarks) {
+    const val = $('#po-remarks').value.trim();
+    S.updatePo(remarks.dataset.saveRemarks, { remarks: val || null }, 'Remarks updated');
+    return toast('Remarks saved');
+  }
+
+  // --- Data health: shared-barcode decisions ---
+  const pick = t.closest?.('[data-pick-ean]');
+  if (pick) {
+    S.resolveBarcode(pick.dataset.pickEan, pick.dataset.pickCode);
+    render();
+    return toast(`${pick.dataset.pickEan} → ${pick.dataset.pickCode}`);
+  }
+  const unpick = t.closest?.('[data-unresolve-ean]');
+  if (unpick) {
+    S.clearBarcodeResolution(unpick.dataset.unresolveEan);
+    render();
+    return toast('Resolution cleared');
+  }
+
+  // --- Masters tabs ---
+  const mt = t.closest?.('[data-master-tab]');
+  if (mt) {
+    masterTab = mt.dataset.masterTab;
+    masterQ = '';
+    return render();
+  }
+
   if (t.id === 'reset-data') {
     S.resetAll();
     filter = {};
     render();
     return toast('Demo data reset');
   }
+
+  if (t.id === 'clear-data') {
+    if (!confirm('Remove all demo POs and start with an empty board?\n\nMasters and barcode decisions are kept.')) return;
+    S.clearPos();
+    filter = {};
+    location.hash = '#/pos';
+    render();
+    return toast('Board cleared — upload a real PO to begin');
+  }
 });
 
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'po-search') {
-    filter = { ...filter, q: e.target.value };
-    const pos = e.target.selectionStart;
-    render();
-    const el = $('#po-search');
-    el?.focus();
-    el?.setSelectionRange(pos, pos);
+/* Selects and date inputs on the PO list, and the masters search. */
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest?.('[data-select]');
+  if (sel) {
+    const key = sel.dataset.select;
+    filter = { ...filter, [key]: sel.value || undefined };
+    return render();
   }
+});
+
+/* Re-rendering replaces the input, so caret position has to be restored or
+   typing jumps to the end after every keystroke. */
+function liveSearch(el, apply) {
+  const pos = el.selectionStart;
+  const id = '#' + el.id;
+  apply(el.value);
+  render();
+  const next = $(id);
+  next?.focus();
+  next?.setSelectionRange(pos, pos);
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'po-search')
+    return liveSearch(e.target, (v) => { filter = { ...filter, q: v || undefined }; });
+  if (e.target.id === 'master-search')
+    return liveSearch(e.target, (v) => { masterQ = v; });
 });
 
 document.addEventListener('keydown', (e) => {
