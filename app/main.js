@@ -268,11 +268,18 @@ function qtyTable(po, cols, { title, note }) {
 function checkpointSheet(po, formatName) {
   const req = M.W.checkpointsFor(formatName);
   const skipped = M.W.CHECKPOINTS.filter((c) => !req.includes(c));
+  const read = req.filter((c) => po.verification?.[c.k]).length;
+
   return `
     <div>
       <div class="sec-row"><h2 class="sec">Check points</h2>
-        <span class="sec-note">${req.length} to read${skipped.length ? ` · ${skipped.length} not required for ${esc(formatName)}` : ''}</span></div>
+        <span class="sec-note" id="check-count" data-total="${req.length}">${read} of ${req.length} read${
+          skipped.length ? ` · ${skipped.length} not required for ${esc(formatName)}` : ''}</span></div>
       <div class="card">
+        <div class="chip-row" style="margin-bottom:var(--s3)">
+          <button type="button" class="btn btn-sm" data-check-all="ok">Mark all OK</button>
+          <button type="button" class="btn btn-sm" data-v="quiet" data-check-all="">Clear</button>
+        </div>
         <div class="checks">
           ${req.map((c) => {
             const v = po.verification?.[c.k] ?? '';
@@ -288,11 +295,23 @@ function checkpointSheet(po, formatName) {
           }).join('')}
         </div>
         <p class="hint" style="max-width:60ch">
-          Flag anything that disagrees with the document. A flagged check point sends the PO
-          back to the buyer instead of letting it move on.
+          Most POs are correct: mark all OK, then flag the one line that is not. A flagged check
+          point sends the PO back to the buyer instead of letting it move on.
         </p>
       </div>
     </div>`;
+}
+
+/**
+ * Keep the "n of 9 read" note honest as the buttons are clicked. Without it,
+ * a bulk action gives no feedback at all — the reader has to count the sheet.
+ */
+function refreshCheckCount() {
+  const note = $('#check-count');
+  if (!note) return;
+  const total = Number(note.dataset.total) || 0;
+  const keys = new Set($$('.drawer [data-check][aria-pressed="true"]').map((b) => b.dataset.check));
+  note.textContent = note.textContent.replace(/^\d+ of \d+ read/, `${keys.size} of ${total} read`);
 }
 
 /** Quotations, the negotiated rate, and which vendor won. */
@@ -965,11 +984,22 @@ document.addEventListener('click', (e) => {
     return refreshFilters();
   }
 
+  // Set every check point at once, then correct the exceptions by hand.
+  const all = hit('[data-check-all]');
+  if (all) {
+    const want = all.dataset.checkAll;
+    for (const b of $$('.drawer [data-check]'))
+      b.setAttribute('aria-pressed', String(Boolean(want) && b.dataset.val === want));
+    refreshCheckCount();
+    return;
+  }
+
   // The verification sheet's tri-state buttons
   const chk = hit('[data-check]');
   if (chk) {
     for (const b of $$(`[data-check="${chk.dataset.check}"]`))
       b.setAttribute('aria-pressed', String(b === chk && b.getAttribute('aria-pressed') !== 'true'));
+    refreshCheckCount();
     return;
   }
 
