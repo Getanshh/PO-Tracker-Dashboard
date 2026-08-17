@@ -27,6 +27,12 @@ export const ENTITIES = {
       { k: 'name', label: 'Platform name', required: true },
       { k: 'formatId', label: 'Format', required: true, ref: 'formats' },
       { k: 'paymentTermDays', label: 'Default payment terms (days)', type: 'number' },
+      // The dispatch sheet releases loads in a fixed customer order. Keeping it
+      // as a number means a change of priority is an edit, not a deploy.
+      { k: 'releasePriority', label: 'Loading release order', type: 'number',
+        hint: 'Lower loads first. Blank means last.' },
+      { k: 'appointmentFormat', label: 'Appointment booked via',
+        hint: 'Portal, email or phone — the customer\'s required format.' },
     ],
   },
   brands: {
@@ -42,13 +48,21 @@ export const ENTITIES = {
     fields: [
       { k: 'name', label: 'Distributor name', required: true },
       { k: 'vendorCode', label: 'Vendor code', mono: true },
+      // "Maan, Logus (GT/MT) — direct invoice will be generated. Delivery
+      // challan will not be generated."
+      { k: 'directInvoice', label: 'Bills direct (no delivery challan)', type: 'bool' },
     ],
   },
   locations: {
     label: 'Location',
     plural: 'Locations',
     hint: 'Region or state a DC sits in.',
-    fields: [{ k: 'name', label: 'Location', required: true }],
+    fields: [
+      { k: 'name', label: 'Location', required: true },
+      // "Advance payment (other-state parties excluding Gujarat & Maharashtra)
+      // is essential for further process." Which states are exempt is data.
+      { k: 'advanceExempt', label: 'Exempt from advance payment', type: 'bool' },
+    ],
   },
   warehouses: {
     label: 'Warehouse',
@@ -63,7 +77,13 @@ export const ENTITIES = {
     label: 'Transporter',
     plural: 'Transporters',
     hint: 'Who moves the material.',
-    fields: [{ k: 'name', label: 'Transporter', required: true }],
+    fields: [
+      { k: 'name', label: 'Transporter', required: true },
+      { k: 'approved', label: 'Approved for quotations', type: 'bool' },
+      // The LR is requested in the vendor group — except where the transporter
+      // issues it unprompted.
+      { k: 'lrOnRequest', label: 'LR needs a group request', type: 'bool' },
+    ],
   },
   logistics: {
     label: 'Logistics partner',
@@ -74,10 +94,19 @@ export const ENTITIES = {
   people: {
     label: 'Person',
     plural: 'People',
-    hint: 'Salespeople and the team who execute POs.',
+    hint: 'Salespeople and the team who execute POs, and who signs off dispatch.',
     fields: [
       { k: 'name', label: 'Name', required: true },
-      { k: 'role', label: 'Role', options: ['Sales', 'Operations', 'Finance', 'Management'] },
+      { k: 'role', label: 'Role', options: ['Sales', 'Dispatch', 'Operations', 'QC', 'Finance', 'Management'] },
+    ],
+  },
+  vehicleTypes: {
+    label: 'Vehicle category',
+    plural: 'Vehicle categories',
+    hint: 'Quotations are collected per category, with a loading capacity.',
+    fields: [
+      { k: 'name', label: 'Category', required: true },
+      { k: 'capacityKg', label: 'Loading capacity (kg)', type: 'number' },
     ],
   },
   paymentTerms: {
@@ -110,25 +139,33 @@ export function seedOrg() {
     { id: F.horeca, name: 'HoReCa', active: true },
   ];
 
+  /**
+   * `releasePriority` is the dispatch sheet's loading order — Walmart,
+   * Reliance, Trent, Zepto, Swiggy, Innovative, Blinkit — carried as numbers on
+   * the records so the order is edited, never coded. Star Bazaar is Trent's
+   * hypermarket and BigBasket is Innovative Retail Concepts; the sheet names the
+   * groups, the board names the customers.
+   */
   const platforms = [
     // Quick commerce
-    { id: 'plt_zepto', name: 'Zepto', formatId: F.quick, paymentTermDays: 30, active: true },
-    { id: 'plt_blinkit', name: 'Blinkit', formatId: F.quick, paymentTermDays: 30, active: true },
-    { id: 'plt_swiggy', name: 'Swiggy Instamart', formatId: F.quick, paymentTermDays: 30, active: true },
-    { id: 'plt_bigbasket', name: 'BigBasket', formatId: F.quick, paymentTermDays: 45, active: true },
-    { id: 'plt_amazon', name: 'Amazon', formatId: F.quick, paymentTermDays: 45, active: true },
-    { id: 'plt_flipkart', name: 'Flipkart', formatId: F.quick, paymentTermDays: 45, active: true },
-    { id: 'plt_scootsy', name: 'Scootsy', formatId: F.quick, paymentTermDays: 30, active: true },
+    { id: 'plt_zepto', name: 'Zepto', formatId: F.quick, paymentTermDays: 30, releasePriority: 4, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_blinkit', name: 'Blinkit', formatId: F.quick, paymentTermDays: 30, releasePriority: 7, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_swiggy', name: 'Swiggy Instamart', formatId: F.quick, paymentTermDays: 30, releasePriority: 5, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_bigbasket', name: 'BigBasket', formatId: F.quick, paymentTermDays: 45, releasePriority: 6, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_amazon', name: 'Amazon', formatId: F.quick, paymentTermDays: 45, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_flipkart', name: 'Flipkart', formatId: F.quick, paymentTermDays: 45, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_scootsy', name: 'Scootsy', formatId: F.quick, paymentTermDays: 30, appointmentFormat: 'Email', active: true },
     // Modern trade
-    { id: 'plt_dmart', name: 'DMart', formatId: F.modern, paymentTermDays: 45, active: true },
-    { id: 'plt_star', name: 'Star Bazaar', formatId: F.modern, paymentTermDays: 60, active: true },
-    { id: 'plt_reliance', name: 'Reliance Retail', formatId: F.modern, paymentTermDays: 60, active: true },
+    { id: 'plt_walmart', name: 'Walmart Best Price', formatId: F.modern, paymentTermDays: 45, releasePriority: 1, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_reliance', name: 'Reliance Retail', formatId: F.modern, paymentTermDays: 60, releasePriority: 2, appointmentFormat: 'Portal', active: true },
+    { id: 'plt_star', name: 'Star Bazaar', formatId: F.modern, paymentTermDays: 60, releasePriority: 3, appointmentFormat: 'Email', active: true },
+    { id: 'plt_dmart', name: 'DMart', formatId: F.modern, paymentTermDays: 45, appointmentFormat: 'Email', active: true },
     // Government
-    { id: 'plt_gem', name: 'GeM Portal', formatId: F.govt, paymentTermDays: 60, active: true },
+    { id: 'plt_gem', name: 'GeM Portal', formatId: F.govt, paymentTermDays: 60, appointmentFormat: 'Portal', active: true },
     // General trade
-    { id: 'plt_gt_west', name: 'GT — West Zone', formatId: F.general, paymentTermDays: 30, active: true },
+    { id: 'plt_gt_west', name: 'GT — West Zone', formatId: F.general, paymentTermDays: 30, appointmentFormat: 'Phone', active: true },
     // HoReCa
-    { id: 'plt_taj', name: 'Taj Hotels', formatId: F.horeca, paymentTermDays: 45, active: true },
+    { id: 'plt_taj', name: 'Taj Hotels', formatId: F.horeca, paymentTermDays: 45, appointmentFormat: 'Email', active: true },
   ];
 
   const brands = [
@@ -137,17 +174,21 @@ export function seedOrg() {
   ];
 
   const distributors = [
-    { id: 'dst_logus', name: 'Logus Sales Corporation', vendorCode: '731629', active: true },
-    { id: 'dst_shree', name: 'Shree Enterprises', vendorCode: '448210', active: true },
+    // Logus and Maan bill direct — no delivery challan is raised for them.
+    { id: 'dst_logus', name: 'Logus Sales Corporation', vendorCode: '731629', directInvoice: true, active: true },
+    { id: 'dst_maan', name: 'Maan Enterprise', vendorCode: '509114', directInvoice: true, active: true },
+    { id: 'dst_shree', name: 'Shree Enterprises', vendorCode: '448210', directInvoice: false, active: true },
   ];
 
+  // Home states are exempt from the advance-payment rule; everywhere else pays
+  // up front before the order moves.
   const locations = [
-    { id: 'loc_gj', name: 'Gujarat', active: true },
-    { id: 'loc_mh', name: 'Maharashtra', active: true },
-    { id: 'loc_ka', name: 'Karnataka', active: true },
-    { id: 'loc_tg', name: 'Telangana', active: true },
-    { id: 'loc_hr', name: 'Haryana', active: true },
-    { id: 'loc_dl', name: 'Delhi NCR', active: true },
+    { id: 'loc_gj', name: 'Gujarat', advanceExempt: true, active: true },
+    { id: 'loc_mh', name: 'Maharashtra', advanceExempt: true, active: true },
+    { id: 'loc_ka', name: 'Karnataka', advanceExempt: false, active: true },
+    { id: 'loc_tg', name: 'Telangana', advanceExempt: false, active: true },
+    { id: 'loc_hr', name: 'Haryana', advanceExempt: false, active: true },
+    { id: 'loc_dl', name: 'Delhi NCR', advanceExempt: false, active: true },
   ];
 
   const warehouses = [
@@ -156,9 +197,11 @@ export function seedOrg() {
   ];
 
   const transporters = [
-    { id: 'trn_vrl', name: 'VRL Logistics', active: true },
-    { id: 'trn_gati', name: 'Gati', active: true },
-    { id: 'trn_safe', name: 'Safexpress', active: true },
+    { id: 'trn_vrl', name: 'VRL Logistics', approved: true, lrOnRequest: true, active: true },
+    { id: 'trn_gati', name: 'Gati', approved: true, lrOnRequest: true, active: true },
+    { id: 'trn_safe', name: 'Safexpress', approved: true, lrOnRequest: true, active: true },
+    // SBS is the sheet's one exception — its LR does not need a group request.
+    { id: 'trn_sbs', name: 'SBS Transport', approved: true, lrOnRequest: false, active: true },
   ];
 
   const logistics = [
@@ -167,10 +210,20 @@ export function seedOrg() {
   ];
 
   const people = [
-    { id: 'per_priya', name: 'Priya Shah', role: 'Operations', active: true },
+    { id: 'per_priya', name: 'Priya Shah', role: 'Dispatch', active: true },
     { id: 'per_amit', name: 'Amit Patel', role: 'Sales', active: true },
-    { id: 'per_ravi', name: 'Ravi Kumar', role: 'Operations', active: true },
+    { id: 'per_ravi', name: 'Ravi Kumar', role: 'Dispatch', active: true },
+    { id: 'per_krupa', name: 'Krupa Mehta', role: 'Sales', active: true },
+    { id: 'per_jignesh', name: 'Jignesh Rana', role: 'QC', active: true },
     { id: 'per_neha', name: 'Neha Joshi', role: 'Finance', active: true },
+  ];
+
+  const vehicleTypes = [
+    { id: 'veh_tata407', name: 'Tata 407', capacityKg: 2500, active: true },
+    { id: 'veh_eicher14', name: 'Eicher 14 ft', capacityKg: 4000, active: true },
+    { id: 'veh_eicher17', name: 'Eicher 17 ft', capacityKg: 7000, active: true },
+    { id: 'veh_19ft', name: '19 ft container', capacityKg: 9000, active: true },
+    { id: 'veh_32ft', name: '32 ft container', capacityKg: 16000, active: true },
   ];
 
   const paymentTerms = [
@@ -182,7 +235,7 @@ export function seedOrg() {
 
   return {
     formats, platforms, brands, distributors, locations,
-    warehouses, transporters, logistics, people, paymentTerms,
+    warehouses, transporters, logistics, people, vehicleTypes, paymentTerms,
   };
 }
 
@@ -210,9 +263,27 @@ export function usageCount(pos, type, id) {
     transporters: 'transporterId', logistics: 'logisticsId',
   }[type];
   if (!key) {
-    if (type === 'people') return pos.filter((p) => p.assignedTo === id || p.salesperson === id).length;
+    if (type === 'people')
+      return pos.filter((p) =>
+        p.assignedTo === id || p.salesperson === id ||
+        p.segregatedBy === id || p.verifiedBy === id || p.qcBy === id).length;
     if (type === 'paymentTerms') return pos.filter((p) => p.paymentTermId === id).length;
+    if (type === 'vehicleTypes')
+      return pos.filter((p) => (p.freight?.quotes ?? []).some((q) => q.vehicleType === id)).length;
     return 0;
   }
   return pos.filter((p) => p[key] === id).length;
 }
+
+/**
+ * The dispatch sheet's release order. Platforms without a priority load last,
+ * in name order, so an unranked platform is never silently first.
+ */
+export const releaseRank = (org, platformId) => {
+  const p = byId(org, 'platforms', platformId);
+  const n = Number(p?.releasePriority);
+  return Number.isFinite(n) && n > 0 ? n : 999;
+};
+
+export const approvedTransporters = (org) =>
+  activeOf(org, 'transporters').filter((t) => t.approved !== false);

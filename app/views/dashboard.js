@@ -45,14 +45,27 @@ export function dashboardView(rows, org, today = new Date()) {
   const outstanding = sum(pendingPay, (r) => M.outstandingAmount(r.po));
   const overdue = rows.filter((r) => r.p.paymentStatus === M.PAYMENT_STATUS.OVERDUE);
 
+  /* ---- the stages the process documents added ---- */
+  const partReady = open.filter((r) => r.p.ready.pending > 0);
+  const pendingQty = sum(partReady, (r) => r.p.ready.pending);
+  const advancePending = open.filter((r) => r.p.advancePending);
+  const withSla = rows.filter((r) => r.p.sla);
+  const slaMissed = withSla.filter((r) => r.p.sla.breached);
+  const apptClash = open.filter((r) => r.p.apptPastValidity);
+  const noEway = open.filter((r) => r.po.invoiceNo && !r.po.ewayBillNo);
+  const correction = open.filter((r) => r.p.correctionOpen);
+
   /* ---- KPI grid ---- */
   const kpis = [
     tile({ icon: 'box', label: 'Total POs', value: rows.length, filter: {},
       sub: `<span>${M.inrCompact(totalValue)} · ${M.qtyFmt(totalQty)} pcs</span>` }),
     tile({ icon: 'clock', label: 'Pending', value: by(M.STATUS.PENDING).length, filter: { status: M.STATUS.PENDING } }),
-    tile({ icon: 'check', label: 'Confirmed', value: by(M.STATUS.CONFIRMED).length, filter: { status: M.STATUS.CONFIRMED } }),
-    tile({ icon: 'clock', label: 'Processing', value: by(M.STATUS.PROCESSING).length, filter: { status: M.STATUS.PROCESSING } }),
+    tile({ icon: 'alert', label: 'Awaiting correction', value: by(M.STATUS.CORRECTION).length,
+      filter: { status: M.STATUS.CORRECTION }, alarm: by(M.STATUS.CORRECTION).length > 0 }),
+    tile({ icon: 'check', label: 'Verified', value: by(M.STATUS.VERIFIED).length, filter: { status: M.STATUS.VERIFIED } }),
+    tile({ icon: 'doc', label: 'PI raised', value: by(M.STATUS.PI_RAISED).length, filter: { status: M.STATUS.PI_RAISED } }),
     tile({ icon: 'box', label: 'Ready', value: by(M.STATUS.READY).length, filter: { status: M.STATUS.READY } }),
+    tile({ icon: 'doc', label: 'Invoiced', value: by(M.STATUS.INVOICED).length, filter: { status: M.STATUS.INVOICED } }),
     tile({ icon: 'truck', label: 'Dispatched', value: by(M.STATUS.DISPATCHED).length, filter: { status: M.STATUS.DISPATCHED } }),
     tile({ icon: 'check', label: 'Delivered', value: by(M.STATUS.DELIVERED).length, filter: { status: M.STATUS.DELIVERED } }),
     tile({ icon: 'alert', label: 'Delayed', value: by(M.STATUS.DELAYED).length, filter: { status: M.STATUS.DELAYED },
@@ -68,6 +81,14 @@ export function dashboardView(rows, org, today = new Date()) {
       sub: `<span>${rows.length - grns.length} pending</span>` }),
     tile({ icon: 'cal', label: 'Upcoming appointments', value: upcomingAppts.length,
       filter: { dateField: 'appointmentDate', datePreset: 'next_7' } }),
+    tile({ icon: 'box', label: 'Pending quantity', value: M.qtyFmt(pendingQty), filter: { readiness: 'part' },
+      sub: `across <b>${partReady.length}</b> POs` }),
+    tile({ icon: 'rupee', label: 'Advance pending', value: advancePending.length, filter: { advanceStatus: 'pending' },
+      alarm: advancePending.length > 0, sub: `${M.inrCompact(sum(advancePending, (r) => r.p.value))} held` }),
+    tile({ icon: 'clock', label: 'Response SLA missed', value: slaMissed.length, filter: { slaStatus: 'breached' },
+      alarm: slaMissed.length > 0, sub: `of ${withSla.length} timed` }),
+    tile({ icon: 'alert', label: 'Slot past PO expiry', value: apptClash.length, filter: { validity: 'clash' },
+      alarm: apptClash.length > 0 }),
     tile({ icon: 'rupee', label: 'Pending payments', value: pendingPay.length, filter: { paymentStatus: M.PAYMENT_STATUS.DUE } }),
     tile({ icon: 'rupee', label: 'Outstanding amount', value: money(outstanding),
       filter: { paymentStatus: M.PAYMENT_STATUS.OVERDUE }, alarm: overdue.length > 0,
@@ -142,10 +163,25 @@ export function dashboardView(rows, org, today = new Date()) {
     { key: 'unresolved', band: 'act', t: 'Unresolved SKU lines',
       s: 'Cannot be invoiced until mapped.',
       n: rows.filter((r) => r.po.lines.some((l) => l.unresolved)).length, filter: { band: 'act' } },
-    { key: 'appt', band: 'act', t: 'Appointment not booked',
-      s: 'Expiring within 5 days with no dock slot.',
-      n: rows.filter((r) => !r.po.appointmentDate && r.p.daysLeft != null && r.p.daysLeft >= 0 && r.p.daysLeft <= 5).length,
-      filter: {} },
+    { key: 'clash', band: 'breach', t: 'Appointment falls after PO expiry',
+      s: 'Stage 8 — extend the validity and move both dates together.',
+      n: apptClash.length, filter: { validity: 'clash' } },
+    { key: 'correction', band: 'act', t: 'With the buyer for correction',
+      s: 'A check point failed; the PO cannot move until it is reissued.',
+      n: correction.length, filter: { verification: 'correction' } },
+    { key: 'advance', band: 'act', t: 'Advance payment pending',
+      s: `${M.inrCompact(sum(advancePending, (r) => r.p.value))} outside Gujarat and Maharashtra.`,
+      n: advancePending.length, filter: { advanceStatus: 'pending' } },
+    { key: 'eway', band: 'act', t: 'Invoiced without an e-way bill',
+      s: 'The material cannot legally move.',
+      n: noEway.length, filter: { ewayStatus: 'missing' } },
+    { key: 'sla', band: 'act', t: 'Response SLA missed',
+      s: 'Validate within 5 minutes, PI within 20.',
+      n: slaMissed.length, filter: { slaStatus: 'breached' } },
+    { key: 'appt', band: 'act', t: 'Dispatched with no appointment',
+      s: 'The load is out and has nowhere to unload.',
+      n: rows.filter((r) => r.po.dispatchDate && !r.po.appointmentDate && !r.po.grnDate).length,
+      filter: { status: M.STATUS.DISPATCHED } },
   ].filter((a) => a.n > 0);
 
   return `
@@ -199,6 +235,17 @@ export function dashboardView(rows, org, today = new Date()) {
       <div class="card">
         <div class="sec-row"><h2 class="sec">POs by status</h2></div>
         ${C.barChart(byStatus)}
+      </div>
+
+      <div class="card">
+        <div class="sec-row"><h2 class="sec">Where the open POs sit</h2>
+          <span class="sec-note">The eleven stages of the flow</span></div>
+        ${C.barChart(M.W.MAIN_STAGES.map((st, i, arr) => {
+          const next = arr[i + 1];
+          const reached = open.filter((r) => st.dateOf(r.po));
+          const held = reached.filter((r) => !next || !next.dateOf(r.po));
+          return { label: `${st.n ?? '·'}. ${st.short}`, value: held.length };
+        }).filter((x) => x.value))}
       </div>
 
       <div class="card">

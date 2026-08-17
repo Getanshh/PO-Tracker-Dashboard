@@ -31,7 +31,8 @@ export function uploadView(org) {
       <span>${glyph('act')}</span>
       <span><b>Document reading is not connected yet.</b> Upload runs the real mapping, validation and
       verification flow, but the read of the PDF itself is stubbed. Connecting a model replaces one
-      function — <code>extract()</code> — and nothing else on this screen changes.</span>
+      function — <code>extract()</code> — and nothing else on this screen changes. A saved PO enters the
+      flow at stage 1 with its receipt clock running, and stage 2 reads the nine check points.</span>
     </div>
 
     <div class="card">
@@ -50,6 +51,10 @@ export function uploadView(org) {
         <div class="form-row"><label for="mo-exp">Expiry *</label>
           <input class="inp" id="mo-exp" type="date" data-manual="poExpiry"
             value="${M.addDays(M.toISO(new Date()), 14)}"></div>
+        <div class="form-row"><label for="mo-chan">Received via</label>
+          <select class="inp" id="mo-chan" data-manual="receiptChannel">
+            ${M.W.RECEIPT_CHANNELS.map((c) => `<option value="${esc(c)}" ${c === 'Phone' ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+          </select></div>
         <div class="form-row"><label for="mo-dc">DC / location</label>
           <input class="inp" id="mo-dc" data-manual="dcLocation"></div>
         <div class="form-row"><label for="mo-val">PO value (₹)</label>

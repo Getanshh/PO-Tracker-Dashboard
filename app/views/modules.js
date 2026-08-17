@@ -23,7 +23,8 @@ export function grnView(rows, today = new Date()) {
       <td>${esc(M.fmtDateShort(r.po.dispatchDate))}<div class="td-sub">${days}d ago</div></td>
       <td>${r.po.deliveryDate ? esc(M.fmtDateShort(r.po.deliveryDate)) : '<span class="dim">not delivered</span>'}</td>
       <td class="num">${M.qtyFmt(r.p.recon.dispatched)}</td>
-      <td><button class="btn btn-sm" data-v="primary" data-step="grn" data-po="${esc(r.po.id)}">Add GRN</button></td>
+      <td><button class="btn btn-sm" data-v="primary" data-step="grn" data-po="${esc(r.po.id)}"
+        ${r.po.deliveryDate ? '' : 'disabled title="Waiting on the customer\'s delivery confirmation"'}>Add GRN</button></td>
     </tr>`;
   }).join('');
 
@@ -35,10 +36,12 @@ export function grnView(rows, today = new Date()) {
       <td><span class="po-num">${esc(r.po.poNumber)}</span><div class="td-sub">${esc(r.platformName)}</div></td>
       <td>${esc(M.fmtDateShort(r.po.grnDate))}</td>
       <td class="num">${M.qtyFmt(rc.ordered)}</td>
+      <td class="num">${M.qtyFmt(rc.invoiced)}</td>
       <td class="num">${M.qtyFmt(rc.received)}</td>
       <td class="num">${M.qtyFmt(rc.accepted)}</td>
       <td class="num">${rc.rejected ? `<span class="neg">${M.qtyFmt(rc.rejected)}</span>` : '0'}</td>
       <td class="num">${rc.short ? `<span class="neg">${M.qtyFmt(rc.short)}</span>` : '0'}</td>
+      <td class="sm">${esc(r.po.grnRemarks ?? r.po.lines.find((l) => l.remarks)?.remarks ?? '')}</td>
       <td class="num"><span class="tag" data-tone="${low ? 'act' : 'clear'}">${rc.acceptancePct.toFixed(1)}%</span></td>
     </tr>`;
   }).join('');
@@ -67,8 +70,9 @@ export function grnView(rows, today = new Date()) {
       <div class="sec-row"><h2 class="sec">Recorded GRNs</h2>
         <span class="sec-note">Quantity reconciliation</span></div>
       ${done.length ? `<div class="tbl-wrap"><table>
-        <thead><tr><th>GRN no.</th><th>PO</th><th>Date</th><th class="num">Ordered</th><th class="num">Received</th>
-          <th class="num">Accepted</th><th class="num">Rejected</th><th class="num">Short</th><th class="num">Acceptance</th></tr></thead>
+        <thead><tr><th>GRN no.</th><th>PO</th><th>Date</th><th class="num">PO qty</th><th class="num">Invoice qty</th>
+          <th class="num">Received</th><th class="num">Accepted</th><th class="num">Rejected</th>
+          <th class="num">Short</th><th>Remarks</th><th class="num">Acceptance</th></tr></thead>
         <tbody>${doneRows}</tbody></table></div>`
       : empty('No GRNs yet', 'They appear here once material is receipted.')}
     </div>
@@ -87,9 +91,14 @@ export function appointmentsView(rows, today = new Date()) {
     .sort((a, b) => a.po.appointmentDate.localeCompare(b.po.appointmentDate));
   // Slot passed with nothing dispatched — the appointment was missed.
   const missed = withAppt.filter((r) => r.po.appointmentDate < todayISO && !r.po.dispatchDate);
+  // Stage 7's decision diamond answered YES: the slot outlives the PO.
+  const clash = rows.filter((r) => r.p.apptPastValidity && !M.TERMINAL_STATUSES.has(r.p.status));
+  const extended = rows.filter((r) => M.extensionCount(r.po) > 0);
+  // The flow takes the appointment after dispatch, so a dispatched load with no
+  // slot is the real backlog — not merely a PO that is running out of days.
   const needsAppt = rows.filter(
     (r) => !r.po.appointmentDate && !M.TERMINAL_STATUSES.has(r.p.status) &&
-      r.p.daysLeft != null && r.p.daysLeft >= 0 && r.p.daysLeft <= 7
+      (r.po.dispatchDate || (r.p.daysLeft != null && r.p.daysLeft >= 0 && r.p.daysLeft <= 7))
   );
 
   const card = (r, tone) => `
@@ -119,10 +128,31 @@ export function appointmentsView(rows, today = new Date()) {
         <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cal"/></svg></span>Next 7 days</span><span class="kpi-v">${upcoming.filter((r) => M.daysBetween(today, M.parseDate(r.po.appointmentDate)) <= 7).length}</span></button>
       <button class="kpi" ${missed.length ? 'data-alarm="true"' : ''} data-kpi='{"dateField":"appointmentDate","datePreset":"overdue"}'>
         <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Missed</span><span class="kpi-v">${missed.length}</span></button>
-      <button class="kpi" ${needsAppt.length ? 'data-tone="act"' : ''} data-kpi='{}'>
+      <button class="kpi" ${needsAppt.length ? 'data-tone="act"' : ''} data-kpi='{"status":"Dispatched"}'>
         <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Needs a slot</span><span class="kpi-v">${needsAppt.length}</span>
-        <span class="kpi-split"><span>expiring within 7 days</span></span></button>
+        <span class="kpi-split"><span>dispatched or expiring</span></span></button>
+      <button class="kpi" ${clash.length ? 'data-alarm="true"' : ''} data-kpi='{"validity":"clash"}'>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg></span>Slot past expiry</span><span class="kpi-v">${clash.length}</span>
+        <span class="kpi-split"><span>needs a validity extension</span></span></button>
+      <button class="kpi" data-kpi='{"validity":"extended"}'>
+        <span class="kpi-l"><span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-cal"/></svg></span>Validity extended</span><span class="kpi-v">${extended.length}</span></button>
     </div>
+
+    ${clash.length ? `
+    <div>
+      <div class="sec-row"><h2 class="sec">Appointment falls after PO expiry</h2>
+        <span class="sec-note">Stage 8 — extend the validity and move both dates together</span></div>
+      <div class="appt-list">${clash.map((r) => `
+        <div class="appt" data-tone="breach">
+          <span class="appt-date"><span class="appt-d">!</span><span class="appt-m">clash</span></span>
+          <span class="appt-body">
+            <span class="po-num">${esc(r.po.poNumber)}</span>
+            <span class="po-sub">${esc(r.platformName)} · ${esc(r.po.dcLocation)}</span>
+            <span class="appt-meta">Slot ${esc(M.fmtDate(r.po.appointmentDate))} · PO expires ${esc(M.fmtDate(r.po.poExpiry))}</span>
+          </span>
+          <button class="btn btn-sm" data-v="danger" data-step="extension" data-po="${esc(r.po.id)}">Extend validity</button>
+        </div>`).join('')}</div>
+    </div>` : ''}
 
     <div class="grid-2">
       <div>
@@ -142,14 +172,15 @@ export function appointmentsView(rows, today = new Date()) {
 
     <div>
       <div class="sec-row"><h2 class="sec">Needs a slot</h2>
-        <span class="sec-note">Expiring within 7 days with no appointment</span></div>
+        <span class="sec-note">Dispatched without one, or expiring within 7 days</span></div>
       ${needsAppt.length ? `<div class="appt-list">${needsAppt.map((r) => `
         <div class="appt" data-tone="act">
           <span class="appt-date"><span class="appt-d">!</span><span class="appt-m">${r.p.daysLeft}d</span></span>
           <span class="appt-body">
             <span class="po-num">${esc(r.po.poNumber)}</span>
             <span class="po-sub">${esc(r.platformName)} · ${esc(r.po.dcLocation)}</span>
-            <span class="appt-meta">Expires ${esc(M.fmtDate(r.po.poExpiry))}</span>
+            <span class="appt-meta">${r.po.dispatchDate
+              ? `Dispatched ${esc(M.fmtDateShort(r.po.dispatchDate))} · ` : ''}Expires ${esc(M.fmtDate(r.po.poExpiry))}</span>
           </span>
           <button class="btn btn-sm" data-v="primary" data-step="appointment" data-po="${esc(r.po.id)}">Book</button>
         </div>`).join('')}</div>`
@@ -177,7 +208,9 @@ export function deliveriesView(rows, today = new Date()) {
       <td>${esc(M.fmtDateShort(r.po.dispatchDate))}<div class="td-sub">${days}d in transit</div></td>
       <td>${esc(r.transporterName ?? '—')}</td>
       <td class="mono sm">${esc(r.po.vehicleNo ?? '—')}</td>
-      <td class="mono sm">${esc(r.po.driverMobile ?? '—')}</td>
+      <td class="mono sm">${esc(r.po.lrNo ?? '—')}<div class="td-sub">${r.po.lrDate ? esc(M.fmtDateShort(r.po.lrDate)) : ''}</div></td>
+      <td class="num">${r.po.packages ?? '—'}</td>
+      <td class="sm">${esc(r.po.driverName ?? '—')}<div class="td-sub">${esc(r.po.driverMobile ?? '')}</div></td>
       <td><button class="btn btn-sm" data-v="primary" data-step="delivery" data-po="${esc(r.po.id)}">Mark delivered</button></td>
     </tr>`;
   }).join('');
@@ -209,7 +242,8 @@ export function deliveriesView(rows, today = new Date()) {
       <div class="sec-row"><h2 class="sec">In transit</h2>
         <span class="sec-note">Dispatched from our warehouse, not yet at the DC</span></div>
       ${inTransit.length ? `<div class="tbl-wrap"><table>
-        <thead><tr><th>PO</th><th>Destination</th><th>Dispatched</th><th>Transporter</th><th>Vehicle</th><th>Driver</th><th></th></tr></thead>
+        <thead><tr><th>PO</th><th>Destination</th><th>Dispatched</th><th>Transporter</th><th>Vehicle</th>
+          <th>LR</th><th class="num">Boxes</th><th>Driver</th><th></th></tr></thead>
         <tbody>${transitRows}</tbody></table></div>`
       : empty('Nothing in transit', 'Every dispatched consignment has been delivered.')}
     </div>

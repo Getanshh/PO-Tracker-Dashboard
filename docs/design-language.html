@@ -1131,19 +1131,21 @@ otherwise    → <span class="k">"track"</span>  ○   green ring, no fill
     </div>
   </div>
 
-  <h3>Lifecycle stepper</h3>
-  <p class="prose">The PO's journey, and the primary editing surface for the operations team. Each segment is a target: tapping one opens the sheet that records that stage. A stage that has blown its own SLA takes <strong>amber</strong> and shows the overrun; it goes <strong>red</strong> only when the PO itself is in breach. Stage colour and PO band must always agree — a row that reads "On track" beside a red stage is the interface contradicting itself.</p>
+  <h3>Stage rail</h3>
+  <p class="prose">The PO's journey through the eleven stages of the documented order flow, and the primary editing surface for the operations team. Each segment is a target: tapping one opens the sheet that records that stage. A stage that has blown its own SLA takes <strong>amber</strong> and shows the overrun; it goes <strong>red</strong> only when the PO itself is in breach. Stage colour and PO band must always agree — a row that reads "On track" beside a red stage is the interface contradicting itself.</p>
+  <p class="prose">Two stages are <strong>conditional</strong> and appear only once something has forced them: <em>Correction</em>, when a check point failed and the PO went back to the buyer, and <em>Validity extension</em>, when an appointment landed past PO expiry. A rail padded with steps that will not happen teaches the reader to stop counting.</p>
 
   <div class="spec">
     <span class="spec-cap">Lifecycle · BLK/2026/08/4471 · Blinkit · 2 days to expiry</span>
     <div class="stepper">
       <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Received</span><span class="step-d">02 Aug</span></div>
-      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Confirmed</span><span class="step-d">02 Aug</span></div>
-      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Appointment</span><span class="step-d">13 Aug · 07:30</span></div>
-      <div class="step" data-state="now"><div class="step-bar"></div><span class="step-n">Invoiced</span><span class="step-d">Due today</span></div>
-      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Dispatched</span><span class="step-d">—</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Verified</span><span class="step-d">02 Aug</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">PI</span><span class="step-d">02 Aug</span></div>
+      <div class="step" data-state="now"><div class="step-bar"></div><span class="step-n">Challan</span><span class="step-d">70% ready</span></div>
+      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Invoice</span><span class="step-d">—</span></div>
+      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Dispatch</span><span class="step-d">—</span></div>
+      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Appointment</span><span class="step-d">—</span></div>
       <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">GRN</span><span class="step-d">—</span></div>
-      <div class="step" data-state="idle"><div class="step-bar"></div><span class="step-n">Payment</span><span class="step-d">—</span></div>
     </div>
   </div>
 
@@ -1151,10 +1153,11 @@ otherwise    → <span class="k">"track"</span>  ○   green ring, no fill
     <span class="spec-cap">Lifecycle · RIL-490018474 · Reliance · payment overdue</span>
     <div class="stepper">
       <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Received</span><span class="step-d">08 Jun</span></div>
-      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Confirmed</span><span class="step-d">08 Jun</span></div>
-      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Appointment</span><span class="step-d">12 Jun</span></div>
-      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Invoiced</span><span class="step-d">14 Jun</span></div>
-      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Dispatched</span><span class="step-d">15 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Verified</span><span class="step-d">08 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">PI</span><span class="step-d">08 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Challan</span><span class="step-d">10 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Invoice</span><span class="step-d">14 Jun</span></div>
+      <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">Dispatch</span><span class="step-d">15 Jun</span></div>
       <div class="step" data-state="done"><div class="step-bar"></div><span class="step-n">GRN</span><span class="step-d">18 Jun</span></div>
       <div class="step" data-state="over"><div class="step-bar"></div><span class="step-n">Payment</span><span class="step-d">59d ageing</span></div>
     </div>
@@ -1468,20 +1471,23 @@ otherwise    → <span class="k">"track"</span>  ○   green ring, no fill
   </div>
 
   <h3>Status vocabulary</h3>
-  <p class="prose">Nine statuses, one per lifecycle stage plus two terminal exceptions. The set is closed: a new status requires a new stage in the business process, not a new label for an existing one.</p>
+  <p class="prose">Twelve statuses, one per stage of the documented flow plus the exceptions. The set is closed: a new status requires a new stage in the business process, not a new label for an existing one. Every one of them is <strong>derived</strong> — only Cancelled and On Hold are typed by a human, because nothing else can infer them.</p>
   <div class="tbl-wrap">
     <table>
       <thead><tr><th>Status</th><th>Set by</th><th>Band behaviour</th></tr></thead>
       <tbody>
-        <tr><td><b>Received</b></td><td>Upload + commit</td><td>Scored on expiry</td></tr>
-        <tr><td><b>Confirmed</b></td><td>Ops</td><td>Scored on expiry</td></tr>
-        <tr><td><b>Appointment booked</b></td><td>Ops</td><td>Clears the +15 no-appointment gate</td></tr>
-        <tr><td><b>Invoiced</b></td><td>Ops · tax invoice no. + date</td><td>Starts payment ageing clock</td></tr>
-        <tr><td><b>Dispatched</b></td><td>Ops · e-way bill, LR, vehicle</td><td>Scored on expiry</td></tr>
-        <tr><td><b>Delivered / GRN</b></td><td>Ops · GRN no. + date</td><td>Fill rate computes; expiry stops mattering</td></tr>
-        <tr><td><b>Paid</b></td><td>Finance · UTR</td><td><b>Settled</b> — drops out of triage</td></tr>
-        <tr><td><b>Short-supplied</b></td><td>Computed · fill rate &lt; 90%</td><td><b>Act now</b> while open</td></tr>
-        <tr><td><b>Expired / unserviced</b></td><td>Computed · past expiry, no GRN</td><td><b>Breach</b>, permanently</td></tr>
+        <tr><td><b>Pending</b></td><td>Upload + commit</td><td>Scored on expiry</td></tr>
+        <tr><td><b>Awaiting correction</b></td><td>A flagged check point, sent to the buyer</td><td><b>Act now</b> — the PO is not ours to progress</td></tr>
+        <tr><td><b>Verified</b></td><td>All nine check points read, none flagged</td><td>Scored on expiry</td></tr>
+        <tr><td><b>PI raised</b></td><td>Proforma invoice no. + date</td><td>Scored on expiry; the 20-minute clock stops</td></tr>
+        <tr><td><b>Ready</b></td><td>Delivery challan, or any ready quantity</td><td>Part-ready shows its pending quantity</td></tr>
+        <tr><td><b>Invoiced</b></td><td>Tax invoice no. + date</td><td>Starts payment ageing clock</td></tr>
+        <tr><td><b>Dispatched</b></td><td>Dispatch date · LR, vehicle, packages</td><td>Scored on expiry</td></tr>
+        <tr><td><b>Delivered</b></td><td>Customer confirmation, or a GRN</td><td>Fill rate computes; expiry stops mattering</td></tr>
+        <tr><td><b>Closed</b></td><td>Finance · payment received in full</td><td><b>Settled</b> — drops out of triage</td></tr>
+        <tr><td><b>Delayed</b></td><td>Computed · past expiry, not yet serviced</td><td><b>Breach</b></td></tr>
+        <tr><td><b>On Hold</b></td><td>Typed by a human</td><td><b>Act now</b></td></tr>
+        <tr><td><b>Cancelled</b></td><td>Typed by a human</td><td><b>Settled</b></td></tr>
       </tbody>
     </table>
   </div>
@@ -1545,7 +1551,7 @@ otherwise    → <span class="k">"track"</span>  ○   green ring, no fill
       <tbody>
         <tr><td><b>1</b></td><td>Tokens, type scale, Life Rail, band chips</td><td>Everything visual</td></tr>
         <tr><td><b>2</b></td><td>Priority scorer + PO row + list with filters</td><td>The Work surface — the team can stop using the spreadsheet</td></tr>
-        <tr><td><b>3</b></td><td>Lifecycle stepper + stage sheets</td><td>Status updates, turnaround metrics</td></tr>
+        <tr><td><b>3</b></td><td>Stage rail + stage sheets</td><td>Status updates, turnaround metrics</td></tr>
         <tr><td><b>4</b></td><td>KPI tiles, alerts, triage matrix</td><td>The Command surface</td></tr>
         <tr><td><b>5</b></td><td>Review sheet, provisional marking, unresolved blocking</td><td>AI ingestion can be switched on safely</td></tr>
         <tr><td><b>6</b></td><td>Data health + masters admin</td><td>The Governance surface</td></tr>

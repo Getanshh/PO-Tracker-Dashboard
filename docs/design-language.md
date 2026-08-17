@@ -358,7 +358,11 @@ to 1ms under `prefers-reduced-motion`.
 | **PO row** | Rail · identifier · channel · value at tier weight · band chip. Nothing else. |
 | **KPI tile** | Label · value (proportional, compact) · QC/MT split · optional delta. Breach wash only when the tile's own value is the alarm. |
 | **Fill-rate meter** | Tick at the 90% penalty threshold so the reader never compares against a remembered number. |
-| **Lifecycle stepper** | Received → Confirmed → Appointment → Invoiced → Dispatched → GRN → Payment. Each segment opens the sheet that records it. |
+| **Stage rail** | The eleven stages of the order flow: Received → Verified → PI → Challan → Invoice → Dispatch → Appointment → Delivered → GRN → Advice → Closed. Each segment opens the sheet that records it. Conditional stages — Correction, Validity extension — appear only once triggered, so the rail is never padded with steps that will not happen. |
+| **Check point sheet** | The nine verification points as OK / Flag pairs. A flag is not a soft warning: it routes the PO back to the buyer. |
+| **Working sheet** | The dispatch department's nineteen workings, each with its own check points, ticked in place. Progress is a meter, not a badge — the number that matters is what is left. |
+| **Sequence list** | A numbered order the business fixed and the interface must not reorder: label print sequence, vehicle release order. Rank rides the numeral, never colour. |
+| **Blocker banner** | Names every outstanding condition in the flow's own words. The primary action disables and carries the reason in its tooltip — the button never lies about being available. |
 | **Alert card** | Four fixed types, counts not feeds, ordered most-costly first. Not dismissible — they clear when the condition clears. |
 | **Metadata pill** | Format, channel, region, DC, vendor code. **Never coloured, never a status.** |
 
@@ -451,20 +455,33 @@ different fixes, and the interface must not blur them:
 
 ### Status vocabulary
 
-Nine statuses. The set is closed: a new status requires a new stage in the
-business process, not a new label for an existing one.
+Twelve statuses, one per stage of the documented flow plus the exceptions. The
+set is closed: a new status requires a new stage in the business process, not a
+new label for an existing one. Every one of them is **derived** — only Cancelled
+and On Hold are typed by a human, because nothing else can infer them.
 
-| Status | Set by | Band behaviour |
+| Status | Evidence that sets it | Band behaviour |
 |---|---|---|
-| Received | Upload + commit | Scored on expiry |
-| Confirmed | Ops | Scored on expiry |
-| Appointment booked | Ops | Clears the +15 no-appointment gate |
-| Invoiced | Ops · invoice no. + date | Starts payment ageing clock |
-| Dispatched | Ops · e-way bill, LR, vehicle | Scored on expiry |
-| Delivered / GRN | Ops · GRN no. + date | Fill rate computes; expiry stops mattering |
-| Paid | Finance · UTR | **Settled** — drops out of triage |
-| Short-supplied | Computed · fill rate < 90% | **Act now** while open |
-| Expired / unserviced | Computed · past expiry, no GRN | **Breach**, permanently |
+| Pending | Upload + commit | Scored on expiry |
+| Awaiting correction | A flagged check point, sent to the buyer | **Act now** — the PO is not ours to progress |
+| Verified | All nine check points read, none flagged | Scored on expiry |
+| PI raised | Proforma invoice no. + date | Scored on expiry; the 20-minute clock stops |
+| Ready | Delivery challan, or any ready quantity | Part-ready shows its pending quantity |
+| Invoiced | Tax invoice no. + date | Starts payment ageing clock |
+| Dispatched | Dispatch date · LR, vehicle, packages | Scored on expiry |
+| Delivered | Customer confirmation, or a GRN | Fill rate computes; expiry stops mattering |
+| Closed | Finance · payment received in full | **Settled** — drops out of triage |
+| Delayed | Computed · past expiry, not yet serviced | **Breach** |
+| On Hold | Typed by a human | **Act now** |
+| Cancelled | Typed by a human | **Settled** |
+
+Three conditions are severe enough to override the score rather than feed it:
+
+| Condition | Why it cannot be averaged |
+|---|---|
+| Appointment falls after PO expiry | The slot cannot be honoured on the PO as it stands. **Breach** until the validity is extended. |
+| Advance payment outstanding | The order is contractually stopped, not merely slow. **Act now**. |
+| Response SLA missed | 5 minutes to validate, 20 to raise the PI. A miss is a fact about the desk, not a forecast. |
 
 ---
 

@@ -30,6 +30,7 @@ export function mastersView(org, pos, type = 'formats', q = '') {
       .map((f) => {
         const v = rec[f.k];
         if (f.ref) return byId(org, f.ref, v)?.name ?? '—';
+        if (f.type === 'bool') return v ? 'Yes' : 'No';
         return v ?? '—';
       });
     return `<tr ${rec.active === false ? 'class="is-archived"' : ''}>
@@ -92,6 +93,14 @@ export function entityForm(org, type, rec = {}) {
         ${f.options.map((o) => `<option value="${esc(o)}" ${rec[f.k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}
       </select>`;
     }
+    // A process rule that reads off a record — advance exemption, direct
+    // invoicing — is a yes/no, and must read as one.
+    if (f.type === 'bool') {
+      return `<select class="inp" data-ef="${f.k}" id="ef-${f.k}">
+        <option value="no" ${rec[f.k] ? '' : 'selected'}>No</option>
+        <option value="yes" ${rec[f.k] ? 'selected' : ''}>Yes</option>
+      </select>`;
+    }
     return `<input class="inp ${f.mono ? 'mono' : ''}" id="ef-${f.k}" data-ef="${f.k}"
       type="${f.type ?? 'text'}" value="${esc(rec[f.k] ?? '')}">`;
   };
@@ -107,6 +116,7 @@ export function entityForm(org, type, rec = {}) {
     <div class="card"><div class="form-grid">
       ${def.fields.map((f) => `<div class="form-row">
         <label for="ef-${f.k}">${esc(f.label)}${f.required ? ' *' : ''}</label>${field(f)}
+        ${f.hint ? `<span class="hint" style="margin-top:2px">${esc(f.hint)}</span>` : ''}
       </div>`).join('')}
     </div></div>
     <div class="form-actions">

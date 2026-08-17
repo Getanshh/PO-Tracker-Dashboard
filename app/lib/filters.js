@@ -44,14 +44,19 @@ export const DATE_PRESETS = {
 
 /** Which date a range applies to. */
 export const DATE_FIELDS = {
-  poDate:          { label: 'PO date',          get: (po) => po.poDate },
-  poExpiry:        { label: 'PO expiry',        get: (po) => po.poExpiry },
-  appointmentDate: { label: 'Appointment date', get: (po) => po.appointmentDate },
-  invoiceDate:     { label: 'Invoice date',     get: (po) => po.invoiceDate },
-  dispatchDate:    { label: 'Dispatch date',    get: (po) => po.dispatchDate },
-  deliveryDate:    { label: 'Delivery date',    get: (po) => po.deliveryDate },
-  grnDate:         { label: 'GRN date',         get: (po) => po.grnDate },
-  dueDate:         { label: 'Payment due date', get: (po) => M.expectedPaymentDate(po) },
+  poDate:          { label: 'PO date',           get: (po) => po.poDate },
+  poExpiry:        { label: 'PO expiry',         get: (po) => po.poExpiry },
+  verifiedDate:    { label: 'Verified date',     get: (po) => po.verifiedDate },
+  piDate:          { label: 'PI date',           get: (po) => po.piDate },
+  challanDate:     { label: 'Challan date',      get: (po) => po.challanDate },
+  invoiceDate:     { label: 'Tax invoice date',  get: (po) => po.invoiceDate },
+  dispatchDate:    { label: 'Dispatch date',     get: (po) => po.dispatchDate },
+  lrDate:          { label: 'LR date',           get: (po) => po.lrDate },
+  appointmentDate: { label: 'Appointment date',  get: (po) => po.appointmentDate },
+  deliveryDate:    { label: 'Delivery date',     get: (po) => po.deliveryDate },
+  grnDate:         { label: 'GRN date',          get: (po) => po.grnDate },
+  adviceDate:      { label: 'Payment advice date', get: (po) => po.paymentAdviceDate },
+  dueDate:         { label: 'Payment due date',  get: (po) => M.expectedPaymentDate(po) },
 };
 
 export const EMPTY = { dateField: 'poDate' };
@@ -98,6 +103,33 @@ export function applyFilters(rows, f = {}, today = new Date()) {
   if (f.deliveryStatus === 'done') out = out.filter((r) => r.po.deliveryDate);
   if (f.deliveryStatus === 'pending') out = out.filter((r) => !r.po.deliveryDate);
 
+  /* ---- the stages the process documents added ---- */
+  if (f.piStatus === 'done') out = out.filter((r) => r.po.piNo);
+  if (f.piStatus === 'pending') out = out.filter((r) => !r.po.piNo);
+
+  if (f.readiness === 'full') out = out.filter((r) => r.p.ready.full);
+  if (f.readiness === 'part') out = out.filter((r) => r.p.ready.started && !r.p.ready.full);
+  if (f.readiness === 'none') out = out.filter((r) => !r.p.ready.started);
+
+  if (f.advanceStatus === 'pending') out = out.filter((r) => r.p.advancePending);
+  if (f.advanceStatus === 'received') out = out.filter((r) => r.p.advanceRequired && !r.p.advancePending);
+  if (f.advanceStatus === 'exempt') out = out.filter((r) => !r.p.advanceRequired);
+
+  if (f.verification === 'flagged') out = out.filter((r) => M.flaggedChecks(r.po).length);
+  if (f.verification === 'correction') out = out.filter((r) => r.p.correctionOpen);
+  if (f.verification === 'clean') out = out.filter((r) => r.po.verifiedDate && !M.flaggedChecks(r.po).length);
+
+  if (f.validity === 'clash') out = out.filter((r) => r.p.apptPastValidity);
+  if (f.validity === 'extended') out = out.filter((r) => M.extensionCount(r.po) > 0);
+
+  if (f.slaStatus === 'breached') out = out.filter((r) => r.p.sla?.breached);
+  if (f.slaStatus === 'met') out = out.filter((r) => r.p.sla && !r.p.sla.breached);
+
+  if (f.ewayStatus === 'missing') out = out.filter((r) => r.po.invoiceNo && !r.po.ewayBillNo);
+  if (f.freightStatus === 'pending') out = out.filter((r) => !M.freightFinalised(r.po) && !r.po.dispatchDate);
+
+  if (f.blocked === 'yes') out = out.filter((r) => (r.blockers ?? []).length > 0);
+
   if (f.minValue) out = out.filter((r) => r.p.value >= Number(f.minValue));
   if (f.maxValue) out = out.filter((r) => r.p.value <= Number(f.maxValue));
   if (f.minQty) out = out.filter((r) => M.poQty(r.po) >= Number(f.minQty));
@@ -108,7 +140,8 @@ export function applyFilters(rows, f = {}, today = new Date()) {
     const q = f.q.toLowerCase();
     out = out.filter((r) =>
       [r.po.poNumber, r.platformName, r.formatName, r.po.dcLocation, r.locationName,
-       r.distributorName, r.po.invoiceNo, r.po.grnNo, r.po.vehicleNo]
+       r.distributorName, r.po.piNo, r.po.challanNo, r.po.invoiceNo, r.po.ewayBillNo,
+       r.po.grnNo, r.po.vehicleNo, r.po.lrNo, r.po.appointmentRef, r.po.driverName]
         .some((v) => String(v ?? '').toLowerCase().includes(q)) ||
       r.po.lines.some((l) => {
         const d = l.code ? (l.skuDesc ?? '') : (l.rawDesc ?? '');
@@ -124,6 +157,8 @@ export function applyFilters(rows, f = {}, today = new Date()) {
     valueDesc: (a, b) => b.p.value - a.p.value,
     valueAsc: (a, b) => a.p.value - b.p.value,
     poNumber: (a, b) => a.po.poNumber.localeCompare(b.po.poNumber),
+    // The dispatch sheet's loading order, then urgency inside each customer.
+    release: (a, b) => a.releaseRank - b.releaseRank || M.byPriority(a, b),
   };
   return f.sort && sorters[f.sort] ? [...out].sort(sorters[f.sort]) : out;
 }
@@ -137,6 +172,9 @@ const LABELS = {
   assignedTo: 'Assigned', salesperson: 'Salesperson', paymentStatus: 'Payment',
   grnStatus: 'GRN', deliveryStatus: 'Delivery', minValue: 'Min value',
   maxValue: 'Max value', minQty: 'Min qty', sku: 'SKU', q: 'Search',
+  piStatus: 'PI', readiness: 'Readiness', advanceStatus: 'Advance',
+  verification: 'Verification', validity: 'Validity', slaStatus: 'Response SLA',
+  ewayStatus: 'E-way bill', freightStatus: 'Vehicle', blocked: 'Blocked',
 };
 
 const REFS = {
@@ -249,6 +287,35 @@ export function filterDrawer(f, org, skuList = []) {
           [{ value: 'done', label: 'GRN done' }, { value: 'pending', label: 'GRN pending' }], f.grnStatus)}
         ${sel('deliveryStatus', 'Delivery status',
           [{ value: 'done', label: 'Delivered' }, { value: 'pending', label: 'Not delivered' }], f.deliveryStatus)}
+      </div></div>
+    </div>
+
+    <div>
+      <div class="sec-row"><h2 class="sec">Process</h2>
+        <span class="sec-note">The stages the flow document defines</span></div>
+      <div class="card"><div class="form-grid">
+        ${sel('verification', 'Verification',
+          [{ value: 'clean', label: 'Verified, no flags' },
+           { value: 'flagged', label: 'Has a flagged check point' },
+           { value: 'correction', label: 'With buyer for correction' }], f.verification)}
+        ${sel('piStatus', 'Proforma invoice',
+          [{ value: 'done', label: 'PI raised' }, { value: 'pending', label: 'No PI yet' }], f.piStatus)}
+        ${sel('readiness', 'Readiness',
+          [{ value: 'full', label: 'Fully ready' }, { value: 'part', label: 'Part ready' },
+           { value: 'none', label: 'Nothing ready' }], f.readiness)}
+        ${sel('advanceStatus', 'Advance payment',
+          [{ value: 'pending', label: 'Advance pending' }, { value: 'received', label: 'Advance received' },
+           { value: 'exempt', label: 'Exempt state' }], f.advanceStatus)}
+        ${sel('freightStatus', 'Vehicle',
+          [{ value: 'pending', label: 'Not finalised' }], f.freightStatus)}
+        ${sel('ewayStatus', 'E-way bill',
+          [{ value: 'missing', label: 'Invoiced without one' }], f.ewayStatus)}
+        ${sel('validity', 'PO validity',
+          [{ value: 'clash', label: 'Appointment past expiry' },
+           { value: 'extended', label: 'Has been extended' }], f.validity)}
+        ${sel('slaStatus', 'Response SLA',
+          [{ value: 'breached', label: 'Missed' }, { value: 'met', label: 'Met' }], f.slaStatus)}
+        ${sel('blocked', 'Blocked', [{ value: 'yes', label: 'Something is blocking it' }], f.blocked)}
       </div></div>
     </div>
 

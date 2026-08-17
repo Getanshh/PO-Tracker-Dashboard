@@ -573,6 +573,99 @@ textarea.inp { resize: vertical; min-height: 60px; line-height: 1.55; }
 /* ------------------------------------------------------------ responsive -- */
 
 .only-narrow { display: none; }
+/* ------------------------------------------------------ process components -- */
+
+/*
+ * The stage rail. Eleven numbered stops read as one object, so the numbers
+ * carry the sequence and colour carries only whether a stop has happened —
+ * urgency and progress stay on separate channels.
+ */
+.stepper {
+  list-style: none; margin: 0; padding: var(--s4);
+  display: flex; gap: var(--s2); overflow-x: auto;
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
+}
+.step {
+  flex: 1 0 auto; min-width: 84px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: var(--s3); border-radius: var(--r-control);
+  border: 1px solid transparent; position: relative;
+}
+.step:not(:last-child)::after {
+  content: ""; position: absolute; right: -5px; top: 50%;
+  width: 1px; height: 22px; background: var(--hairline-2); transform: translateY(-50%);
+}
+.step-n {
+  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  background: var(--surface-sunken); color: var(--ink-3);
+}
+.step-l { font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.step-d { font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.step[data-state="done"] { background: var(--clear-wash); border-color: var(--clear-line); }
+.step[data-state="done"] .step-n { background: var(--clear); color: #fff; }
+.step[data-state="done"] .step-l { color: var(--ink); }
+
+/* The nine check points, and the tri-state control that reads them. */
+.checks { display: flex; flex-direction: column; }
+.check-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+  padding: 7px 0; border-bottom: 1px solid var(--hairline);
+}
+.check-row:last-child { border-bottom: 0; }
+.check-l { font-size: 13px; color: var(--ink-2); }
+.check-pick { cursor: pointer; }
+.check-pick input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--surface-sunken); border-radius: var(--r-pill); }
+.seg-b {
+  font: inherit; font-size: 11.5px; font-weight: 600; font-family: var(--font-sans);
+  border: 0; background: none; color: var(--ink-3); cursor: pointer;
+  padding: 4px 12px; border-radius: var(--r-pill);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.seg-b:hover { color: var(--ink); }
+.seg-b[data-val="ok"][aria-pressed="true"] { background: var(--clear); color: #fff; }
+.seg-b[data-val="flag"][aria-pressed="true"] { background: var(--breach); color: #fff; }
+
+/* The dispatch sheet: nineteen workings with their own check points. */
+.sop { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sop-i {
+  display: flex; align-items: flex-start; gap: var(--s3);
+  padding: var(--s3) 0; border-bottom: 1px solid var(--hairline);
+}
+.sop-i:last-child { border-bottom: 0; }
+.sop-tick {
+  width: 18px; height: 18px; flex: none; margin-top: 1px; cursor: pointer;
+  border: 1.5px solid var(--hairline-2); border-radius: 5px; background: var(--surface);
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.sop-tick:hover { border-color: var(--accent); }
+.sop-tick[aria-pressed="true"] { background: var(--clear); border-color: var(--clear); }
+.sop-tick[aria-pressed="true"]::after {
+  content: ""; display: block; width: 4px; height: 8px; margin: 1px auto 0;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.sop-b { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.sop-l { font-size: 13px; font-weight: 600; color: var(--ink); }
+.sop-i[data-done="true"] .sop-l { color: var(--ink-3); }
+.sop-w { font-size: 12px; color: var(--ink-2); }
+.sop-c { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.sop-c i {
+  font-style: normal; font-size: 10.5px; color: var(--ink-3);
+  border: 1px solid var(--hairline-2); border-radius: var(--r-pill); padding: 1px 7px;
+}
+.sop-n { font-size: 11px; color: var(--ink-3); font-style: italic; margin-top: 3px; }
+
+/* A numbered sequence the sheet prints in a fixed order. */
+.seq { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.seq li { display: flex; align-items: center; gap: var(--s3); font-size: 13px; color: var(--ink-2); }
+.seq-n {
+  width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-sunken); color: var(--ink-3);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+}
+
 @media (max-width: 1000px) {
   .only-wide { display: none; }
   .only-narrow { display: flex; }
@@ -598,6 +691,8 @@ textarea.inp { resize: vertical; min-height: 60px; line-height: 1.55; }
   .kpis, .kpis-dense { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); }
   .kpi-v { font-size: 23px; }
   .detail-title { font-size: 20px; }
+  .stepper { padding: var(--s3); }
+  .step { min-width: 76px; }
 }
 
 @media (max-width: 520px) {
